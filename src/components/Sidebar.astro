@@ -1,6 +1,6 @@
 ---
 import { TABLET_QUERY } from '../lib/breakpoints';
-import EarlyPurchaseDialog from './EarlyPurchaseDialog.astro';
+import ReleaseNotificationDialog from './ReleaseNotificationDialog.astro';
 ---
 
 <div class="sidebar" transition:persist id="sidebar">
@@ -24,19 +24,26 @@ import EarlyPurchaseDialog from './EarlyPurchaseDialog.astro';
             </picture>
         </button>
         <h1 class="book-title"><a href="/">Brother Dustfish</a></h1>
-        <h4>A Novel in Progress by</h4>
-        <h3><a href="https://www.goodreads.com/author/show/5019350.R_E_Warner">R.E. Warner</a></h3>
+        <h4>A Novel in Progress</h4>
+        <h3>by <a href="https://www.goodreads.com/author/show/5019350.R_E_Warner">R.E. Warner</a></h3>
         <!-- The sidebar's job is these three actions; the contents are the tab at the
              top of the screen now.
              The downloads are the *served* path, not the authored one: Astro copies
              public/ verbatim, so the file at public/downloads/x.pdf is served from
              /downloads/x.pdf and a /public/... href would 404. -->
         <div class="sidebar-actions">
-            <a class="sidebar-action" href="/downloads/brother-dustfish.250922.pdf" download>
-                Downloads
+            <!-- The same `success` variant the two buttons below use, and for the
+                 downloads that means an anchor: `.button` is in the design system's
+                 base selector (`button, .button`), so an anchor styled with it looks
+                 identical — while a real `<button type="button">` cannot download a
+                 file, and would break middle-click, open-in-new-tab and no-JS. -->
+            <a class="button success" href="/downloads/brother-dustfish.250922.pdf" download>
+                📄 Download PDF
             </a>
-            <!--<a class="sidebar-action" href="/downloads/brother-dustfish.250922.epub" download>-->
-            <EarlyPurchaseDialog />
+            <a class="button success" href="/downloads/brother-dustfish.250922.epub" download>
+                📖 Download Ebook
+            </a>
+            <ReleaseNotificationDialog />
         </div>
     </div>
 </div>
@@ -123,38 +130,9 @@ import EarlyPurchaseDialog from './EarlyPurchaseDialog.astro';
         margin-top: 2rem;
     }
 
-    // `:global` because the early-purchase button is rendered by the dialog component,
-    // which carries a different style scope, so its element cannot match a scoped rule
-    // here. The class is the contract between the two components.
-    :global(.sidebar-action) {
-        padding: 0.7rem 1rem;
-        border: 1px solid var(--text-color-light);
-        border-radius: 4px;
-        background: transparent;
-        color: var(--text-color-light);
-        font-family: 'Georgia', serif;
-        font-size: 1rem;
-        text-align: center;
-        text-decoration: none;
-        cursor: pointer;
-        transition: background-color 0.3s ease, color 0.3s ease;
-
-        &:hover {
-            background: var(--text-color-light);
-            color: #000;
-        }
-
-        &:focus-visible {
-            outline: 2px solid var(--sidebar-link-hover);
-            outline-offset: 2px;
-        }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        :global(.sidebar-action) {
-            transition: none;
-        }
-    }
+    // The buttons' own look is the design system's: `.button.success` from
+    // @drop-in/graffiti, themed by `.theme-soft-consumer` on <body>. This component
+    // owns only where they sit, not what they look like.
 
     @media (max-width: $tablet-max) {
         // Below the breakpoint the sidebar is the site's cover: a full-height stage
