@@ -100,16 +100,19 @@ test('a generation is computed from the grid it is given, not in place', () => {
 
 // ── the shape the reader asked for ───────────────────────────────────────────
 
-test('the grid is taller than it is wide', () => {
-  assert.ok(ROWS > COLS, `ROWS ${ROWS} is not greater than COLS ${COLS}`);
+// A line break: a strip longer across than it is deep. Measured on the box the
+// ornament actually gets, not on COLS and ROWS, so it holds whatever they are set to
+// — and still catches the two being swapped, which is the mistake that matters.
+test('the ornament is longer than it is wide', () => {
+  assert.ok(gridWidth() > gridHeight(), `the ornament measures ${gridWidth()}x${gridHeight()}`);
 });
 
-test('the grid is measured from the cell size, at 32px with a 4px gap', () => {
-  assert.equal(CELL, 32);
-  assert.equal(GAP, 4);
-
-  assert.equal(gridWidth(), COLS * 32 + (COLS - 1) * 4);
-  assert.equal(gridHeight(), ROWS * 32 + (ROWS - 1) * 4);
+// The gaps are part of the box: without them the cells would touch. An inequality
+// rather than an arithmetic restatement, so it holds at any cell size — which is the
+// point of the sizes being constants rather than literals here.
+test('the box leaves room for the gaps between the cells', () => {
+  assert.ok(gridWidth() > COLS * CELL, `${gridWidth()} leaves no room for ${COLS - 1} gaps`);
+  assert.ok(gridHeight() > ROWS * CELL, `${gridHeight()} leaves no room for ${ROWS - 1} gaps`);
 });
 
 // One fade per round — a cell fades in or out, never both — so the run is

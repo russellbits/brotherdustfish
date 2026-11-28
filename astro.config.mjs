@@ -10,7 +10,16 @@ export default defineConfig({
   },
   outDir: './build',
   integrations: [mdx()],
-
+  vite: {
+    server: {
+      proxy: {
+        '/api': {
+          target: 'http://brotherdustfish-com.test',
+          changeOrigin: true,
+        },
+      },
+    },
+  },
   markdown: {
     // Astro 7's default processor is satteri(); naming it explicitly is how a
     // hast plugin is added. MDX inherits this (extendMarkdownConfig defaults to

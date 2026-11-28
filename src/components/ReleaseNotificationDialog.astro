@@ -1,18 +1,19 @@
 ---
-// The early-purchase modal: a name and an email, posted to /api/early-purchase.php.
-//
-// That endpoint and its database are deliberately not built yet — the PHP is the
-// next piece and needs the database, the credentials file's home, and the host
-// settled first. Until it exists, a submit fails into the feedback region; nothing
-// else here is incomplete.
-//
-// The pattern is the one already proven on the LOQRS site: a form with a plain
-// action/method fallback *and* an hx-post so htmx swaps the feedback in place, an
-// off-screen honeypot, and an aria-live region for the result.
+interface Props {
+    /** Prefix for element IDs so multiple instances on one page never collide. */
+    idPrefix?: string;
+}
+
+const { idPrefix = 'signup' } = Astro.props;
+const inputId = `${idPrefix}-email`;
+const feedbackId = `${idPrefix}-feedback`;
+const honeypotId = `${idPrefix}-website`;
 ---
 
-<button type="button" class="sidebar-action" popovertarget="early-purchase">
-    Reserve A Copy
+<!-- Same `success` variant as the two downloads above, so the three read as one set.
+     A real <button>, because this one opens the dialog rather than fetching a file. -->
+<button type="button" class="success" popovertarget="early-purchase">
+    🎟️ Reserve A Copy
 </button>
 
 <!--
@@ -31,56 +32,48 @@
             aria-label="Close"
         >&times;</button>
 
-        <h2>Early Purchase</h2>
+        <h2>Reserve a Copy</h2>
         <p>
-            Reserve a copy before the book goes on sale. Tell us who you are and where to
-            reach you, and we will be in touch when it is ready.
+            Give me (the author) your email and I will notify you when the book is available. I am shooting for the end of the year!
         </p>
 
         <form
             class="early-purchase__form"
-            action="/api/early-purchase.php"
+            action="/api/release-notification.php"
             method="POST"
-            hx-post="/api/early-purchase.php"
-            hx-target="#early-purchase-feedback"
+            hx-post="/api/release-notification.php"
+            hx-target={`#${feedbackId}`}
             hx-swap="innerHTML"
             hx-disabled-elt="find input, find button"
         >
-            <input
-                id="early-purchase-name"
-                name="name"
-                type="text"
-                placeholder="Your name"
-                autocomplete="name"
-                aria-label="Your name"
-                required
-            />
-            <input
-                id="early-purchase-email"
-                name="email"
-                type="email"
-                placeholder="email@example.com"
-                autocomplete="email"
-                aria-label="Email address"
-                required
-            />
+            <input type="hidden" name="idPrefix" value={idPrefix} />
+            <div class="input-group stack-mobile">
+                <input
+                    id={inputId}
+                    name="email"
+                    type="email"
+                    placeholder="you@example.com"
+                    autocomplete="email"
+                    aria-label="Email address"
+                    required
+                />
+                <button type="submit" class="success">💌 Reserve My Copy</button>
+            </div>
 
             <!-- Off-screen honeypot: bots fill it out, people and screen readers skip it. -->
             <div class="hp-field" aria-hidden="true">
-                <label for="early-purchase-website">Website</label>
+                <label for={honeypotId}>Website</label>
                 <input
                     type="text"
-                    id="early-purchase-website"
+                    id={honeypotId}
                     name="website"
                     tabindex="-1"
                     autocomplete="off"
                 />
             </div>
-
-            <button type="submit">Reserve my copy</button>
         </form>
 
-        <div id="early-purchase-feedback" class="early-purchase__feedback" aria-live="polite"></div>
+        <div id={feedbackId} class="early-purchase__feedback" aria-live="polite"></div>
     </div>
 </div>
 
@@ -175,20 +168,8 @@
             color: var(--text-color);
         }
 
-        button[type='submit'] {
-            padding: 0.8rem;
-            border: none;
-            border-radius: 4px;
-            background: var(--accent-color);
-            color: var(--accent-contrast);
-            font-weight: bold;
-            cursor: pointer;
-
-            &[disabled] {
-                opacity: 0.6;
-                cursor: wait;
-            }
-        }
+        // No button rule here: the submit is the design system's `.success` variant,
+        // like the three buttons in the sidebar that open this dialog.
     }
 
     // Off-screen rather than hidden: a bot reads it, an assistive technology ignores it.

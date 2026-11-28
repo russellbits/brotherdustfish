@@ -171,6 +171,27 @@ test('every download the pages link to actually shipped', { skip }, () => {
   }
 });
 
+// A form posting to a path with nothing behind it is not a visible failure: the host's
+// fallback answers with the site's own index.html, htmx swaps that whole document into
+// the feedback region, and the dialog fills with the site. That is what happened when
+// the endpoint was renamed and this form still posted to /api/early-purchase.php — so
+// the path and the file are asserted together.
+test('every API endpoint a page posts to actually shipped', { skip }, () => {
+  const referenced = new Set(
+    renderedPages().flatMap((file) =>
+      [...readFileSync(file, 'utf8').matchAll(/(?:hx-post|action)="(\/api\/[^"]*)"/g)].map(
+        ([, href]) => href,
+      ),
+    ),
+  );
+
+  assert.ok(referenced.size > 0, 'no /api/ endpoints referenced on any page');
+
+  for (const href of referenced) {
+    assert.ok(existsSync(join(DIST, href)), `${href} is posted to but is not in ${DIST}`);
+  }
+});
+
 // The contents are one mechanism at every width: a tab that pulls the chapters
 // down over the page. There is no sidebar list and no <details> disclosure left,
 // so the tab is the only way to the chapters and it has to be on every page.

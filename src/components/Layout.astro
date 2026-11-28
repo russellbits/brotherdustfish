@@ -5,6 +5,19 @@ import TocOverlay from './TocOverlay.astro';
 import ThemeToggle from './ThemeToggle.astro';
 import FontSizeControls from './FontSizeControls.astro';
 import { ClientRouter } from 'astro:transitions';
+// First, because it only declares a layer order: the site's universal padding reset
+// has to sit below the design system's layers or it flattens every component
+// (see _layer-order.scss). It must be imported before graffiti for that to hold.
+import '../styles/layer-order.scss';
+// Graffiti is the design system the sidebar's buttons are styled from. It belongs
+// here rather than in a page, because the buttons live in this layout's sidebar and
+// every page has to carry the same styles: imported from one page, the other pages'
+// sidebar would be unstyled.
+//
+// It also restyles `body`, the headings, and every `button` it finds — so it comes
+// before house.scss, and this site's own rules win wherever the two disagree.
+import '@drop-in/graffiti';
+import '@drop-in/graffiti/themes/soft-consumer';
 import '../styles/house.scss';
 
 interface Props {
@@ -61,7 +74,7 @@ const { title = "Brother Dustfish" } = Astro.props;
             });
         </script>
     </head>
-    <body class="layout-wrapper">
+    <body class="layout-wrapper theme-soft-consumer">
         <div id="navToggle" class="nav-toggle">
             <svg id="arrow" width="16px" height="16px" viewBox="0 0 16 16" aria-hidden="true">
                 <polygon points="11 2 11 14 4 8" fill="currentColor" />

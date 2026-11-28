@@ -12,16 +12,16 @@
  */
 
 /** One cell, in CSS pixels. */
-export const CELL = 32;
+export const CELL = 10;
 
 /** The gap between cells, in CSS pixels. */
-export const GAP = 4;
+export const GAP = 2;
 
 /** Cells across. */
-export const COLS = 6;
+export const COLS = 18;
 
 /** Cells down. Greater than COLS, so the ornament is longer than it is wide. */
-export const ROWS = 16;
+export const ROWS = 6;
 
 /** Generations after the seed, after which it stops. */
 export const ROUNDS = 15;
