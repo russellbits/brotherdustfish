@@ -22,6 +22,19 @@ $transition-speed: 0.5s;
     --toggle-knob-icon: #ffffff;
     --sidebar-link-hover: #7fbf8f;
 
+    // The design system's success colour, overridden to the site's forest green. Its
+    // own is `oklch(72% .18 165)` — rgb(0, 198, 136) — a minty emerald next to this
+    // site's muted sage (#7fbf8f), and the `.success` buttons read as a different green
+    // from every other green on the page. ForestGreen reads as the same family.
+    //
+    // Declared at :root, unlayered, because that is what wins: the design system ships
+    // its tokens inside `@layer`s and unlayered CSS beats every layer, whatever the
+    // specificity. Nothing needs to out-specific it.
+    //
+    // One token, so it covers the two downloads, Reserve A Copy, and the dialog's
+    // Reserve My Copy alike — they are all `.success`.
+    --success: #228b22;
+
     background-color: var(--bg-color);
 }
 
