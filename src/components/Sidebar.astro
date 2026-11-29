@@ -1,6 +1,6 @@
 ---
 import { TABLET_QUERY } from '../lib/breakpoints';
-import EarlyPurchaseDialog from './EarlyPurchaseDialog.astro';
+import ReleaseNotificationDialog from './ReleaseNotificationDialog.astro';
 ---
 
 <div class="sidebar" transition:persist id="sidebar">
@@ -24,19 +24,26 @@ import EarlyPurchaseDialog from './EarlyPurchaseDialog.astro';
             </picture>
         </button>
         <h1 class="book-title"><a href="/">Brother Dustfish</a></h1>
-        <h4>A Novel in Progress by</h4>
-        <h3><a href="https://www.goodreads.com/author/show/5019350.R_E_Warner">R.E. Warner</a></h3>
+        <span class="book-info subtitle">A Novel in Progress</span>
+        <span class="book-info byline">by <a href="https://www.goodreads.com/author/show/5019350.R_E_Warner">R.E. Warner</a></span>
         <!-- The sidebar's job is these three actions; the contents are the tab at the
              top of the screen now.
              The downloads are the *served* path, not the authored one: Astro copies
              public/ verbatim, so the file at public/downloads/x.pdf is served from
              /downloads/x.pdf and a /public/... href would 404. -->
         <div class="sidebar-actions">
-            <a class="sidebar-action" href="/downloads/brother-dustfish.250922.pdf" download>
-                Downloads
+            <!-- The same `success` variant the two buttons below use, and for the
+                 downloads that means an anchor: `.button` is in the design system's
+                 base selector (`button, .button`), so an anchor styled with it looks
+                 identical — while a real `<button type="button">` cannot download a
+                 file, and would break middle-click, open-in-new-tab and no-JS. -->
+            <a class="button success" href="/downloads/brother-dustfish.250922.pdf" download>
+                Download PDF
             </a>
-            <!--<a class="sidebar-action" href="/downloads/brother-dustfish.250922.epub" download>-->
-            <EarlyPurchaseDialog />
+            <a class="button success" href="/downloads/brother-dustfish.250922.epub" download>
+                Download Ebook
+            </a>
+            <ReleaseNotificationDialog />
         </div>
     </div>
 </div>
@@ -73,6 +80,11 @@ import EarlyPurchaseDialog from './EarlyPurchaseDialog.astro';
         padding: 2rem 1rem;
         text-align: center;
         color: var(--text-color-light);
+        // One value, two users: the action buttons' own vertical padding, and the room
+        // reserved below them on a stacked layout, where this element's bottom padding
+        // is otherwise nothing. Declared here because both live inside it, and the two
+        // must not drift apart.
+        --action-pad: 15px;
     }
 
     .cover-trigger {
@@ -83,6 +95,11 @@ import EarlyPurchaseDialog from './EarlyPurchaseDialog.astro';
         margin: 0;
         padding: 0;
         background: none;
+        // The design system styles every `button` by element, which put a bevel on
+        // this one: an inset top highlight plus a drop shadow, and a 12px radius.
+        // This is the cover, not a design-system button, so both come off.
+        box-shadow: none;
+        border-radius: 0;
         color: inherit;
         font: inherit;
         line-height: 0;
@@ -108,6 +125,7 @@ import EarlyPurchaseDialog from './EarlyPurchaseDialog.astro';
         a {
             color: white;
             text-decoration: none;
+            line-height: 3rem;
         }
 
         a:hover {
@@ -115,46 +133,76 @@ import EarlyPurchaseDialog from './EarlyPurchaseDialog.astro';
         }
     }
 
+    .book-info {
+        display: block;
+        font-family: 'Georgia', serif;
+        font-size: 1.5rem;
+        font-weight: normal;
+        margin: 0;
+
+        a {
+            all: inherit;
+            display: inline;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        a:hover {
+            text-decoration: underline;
+        }
+    }
+
+    // Sidebar links wear the same green as the links in the chapter text
+    // (`--expansion-accent`, which resolves to `--accent-color`). Left alone they
+    // rendered in the browser's default link colour — a periwinkle that is in nobody's
+    // palette here. `--sidebar-link-hover` is that same green, already tuned for
+    // contrast against this dark column, and it is what these links hovered to before.
+    //
+    // The downloads are excluded because they are design-system buttons (`.button`),
+    // and the wordmark because the book's own title is set white on purpose.
+    a:not(.button):not(.book-title a) {
+        color: var(--sidebar-link-hover);
+        text-decoration: underline;
+        text-decoration-thickness: 1px;
+        text-underline-offset: 3px;
+    }
+
     .sidebar-actions {
         display: flex;
         flex-direction: column;
         gap: 0.75rem;
-        width: min(100%, 18rem);
+        // Narrower than the column: the buttons read as buttons rather than as two
+        // rules across the sidebar, and the width comes off the left and right only.
+        width: min(65%, 18rem);
         margin-top: 2rem;
     }
 
-    // `:global` because the early-purchase button is rendered by the dialog component,
-    // which carries a different style scope, so its element cannot match a scoped rule
-    // here. The class is the contract between the two components.
-    :global(.sidebar-action) {
-        padding: 0.7rem 1rem;
-        border: 1px solid var(--text-color-light);
-        border-radius: 4px;
-        background: transparent;
-        color: var(--text-color-light);
+    // Three adjustments to the design system's button, for the sidebar's set only.
+    //
+    // `:global` reaches the Reserve A Copy button too, which the dialog component
+    // renders: the class is the contract, since that element cannot carry this
+    // component's style scope.
+    //
+    // Both spellings, and only direct children: the two downloads are anchors carrying
+    // `.button`, while the dialog renders a real `<button class="success">` with no
+    // `.button` on it because the design system styles buttons by element there. The
+    // child combinator is what keeps this off the dialog's own submit and close
+    // buttons, which live deeper inside the popover this container also holds.
+    .sidebar-actions > :global(.button),
+    .sidebar-actions > :global(button) {
+        // The book's own face rather than the theme's sans stack.
         font-family: 'Georgia', serif;
-        font-size: 1rem;
-        text-align: center;
-        text-decoration: none;
-        cursor: pointer;
-        transition: background-color 0.3s ease, color 0.3s ease;
-
-        &:hover {
-            background: var(--text-color-light);
-            color: #000;
-        }
-
-        &:focus-visible {
-            outline: 2px solid var(--sidebar-link-hover);
-            outline-offset: 2px;
-        }
+        // A taller box, per the reader's 15px — the same number that sets the room
+        // below the last of them on a stacked layout.
+        padding-block: var(--action-pad);
+        // At 65% width a label like "Download Ebook" would wrap, and a wrapped label in
+        // a centred button looks like a mistake.
+        white-space: nowrap;
+        color: #1b3b1b;
     }
 
-    @media (prefers-reduced-motion: reduce) {
-        :global(.sidebar-action) {
-            transition: none;
-        }
-    }
+    // The buttons' own look is the design system's: `.button.success` from
+    // @drop-in/graffiti, themed by `.theme-soft-consumer` on <body>. This component
+    // owns only where they sit, not what they look like.
 
     @media (max-width: $tablet-max) {
         // Below the breakpoint the sidebar is the site's cover: a full-height stage
@@ -169,9 +217,11 @@ import EarlyPurchaseDialog from './EarlyPurchaseDialog.astro';
             // the fallback for browsers without dvh.
             min-height: 100vh;
             min-height: 100dvh;
-            // 48px above the cover and none below: the total is the 3rem the
-            // cover's own height calculation subtracts.
-            padding: 48px 0 0 0;
+            // 48px above the cover — the 3rem the cover's own height calculation
+            // subtracts — and the actions' own padding below, so the last button has
+            // as much room under it as inside it. Without that the button sat flush
+            // against the bottom of the page.
+            padding: 48px 0 var(--action-pad) 0;
         }
 
         // The cover carries the book's identity, so the wordmark is redundant below

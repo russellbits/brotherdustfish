@@ -134,6 +134,11 @@
         display: block;
         width: 100%;
         height: 100%;
+        // Transparent on purpose: this span is the full size of the pill, so anything
+        // painted here hides the toggle's own background. The design system paints one
+        // anyway — it has a `:where([class*="theme-"]) { background: var(--bg) }` rule,
+        // and this class contains "theme-", so the whole switch went opaque.
+        background: transparent;
     }
 
     .theme-toggle__thumb {

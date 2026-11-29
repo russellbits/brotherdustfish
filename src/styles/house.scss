@@ -8,8 +8,17 @@
 
 * {
     margin: 0;
-    padding: 0;
     box-sizing: border-box;
+}
+
+// `padding` alone is layered, and deliberately below the design system's layers —
+// see _layer-order.scss for why. Unlayered, this rule beats graffiti's layered
+// component styles and flattens every one of them to zero padding. Margins stay
+// unlayered so the reset still wins for this site's own layout.
+@layer site-reset {
+    * {
+        padding: 0;
+    }
 }
 
 /* body type size lives in _mobile.scss, alongside the site's one breakpoint */

@@ -1,0 +1,14 @@
+// Layer order is decided by the first declaration, so this file has to be imported
+// before @drop-in/graffiti (see Layout.astro) for the site's reset to sit *below* the
+// design system's layers.
+//
+// Why it exists: unlayered CSS beats every @layer, whatever the specificity. So the
+// universal `padding: 0` in house.scss was beating graffiti's layered
+// `button, .button { padding: 6px var(--pad-l) }`, and every design-system component
+// came out with no padding at all — a 23px-tall button with its label against the
+// edges, which is how the sidebar's buttons first rendered.
+//
+// Only the reset's padding moved into this layer. The site's other rules stay
+// unlayered, and unlayered wins, so this site still overrides the design system
+// wherever it means to.
+@layer site-reset;

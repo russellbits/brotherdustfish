@@ -30,6 +30,20 @@
     height: 100vh;
     position: sticky;
     top: 0;
+    // The picture, with a 65% black layer over it. The gradient sits in the same
+    // `background-image` list, where the first entry paints on top — so this is the
+    // layer, with no pseudo-element and nothing extra to keep in sync.
+    //
+    // `cover` fills the column on both axes: the picture is 602x728 and the column is
+    // 350px wide and a viewport tall, so it scales by height and crops left and right,
+    // and `center` keeps that crop even on both sides. The colour stays underneath as
+    // what shows if the image ever fails to load; a JPEG is opaque, so it is otherwise
+    // covered.
+    background-image: linear-gradient(rgba(0, 0, 0, 0.65), rgba(0, 0, 0, 0.65)),
+        url('/images/sidebar-background.jpg');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
     background-color: var(--sidebar-bg);
     color: var(--text-color-light);
     transition: transform $transition-speed ease-in-out,

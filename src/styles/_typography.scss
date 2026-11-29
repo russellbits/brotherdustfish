@@ -13,6 +13,34 @@ article {
     max-width: 120ch;
     margin: 3rem auto;
 
+    // The reading pane is the book's typography, not the design system's.
+    //
+    // @drop-in/graffiti styles `body`, the inherited line-height, and every heading by
+    // element, and this pane declared no font of its own — so the chapter title and the
+    // summary rendered in its sans stack with its tracking, and the summary took its
+    // display type scale. These declarations are the pane's own, and being unlayered
+    // they beat graffiti's layers. The sidebar is deliberately not fenced this way: the
+    // design system owns its components, so it keeps styling the buttons there.
+    font-family: $primary-font;
+    line-height: normal;
+
+    h1, h2, h3, h4, h5, h6 {
+        font-family: $primary-font;
+        // The design system's display tracking and its 1.2 leading, both given back to
+        // normal: a chapter title is set, not tracked, and the summary is a line of
+        // prose. `h1` still gets the leading declared for it further down this block —
+        // same specificity, later in source order.
+        letter-spacing: normal;
+        line-height: normal;
+    }
+
+    // The summary is a line of italic sub-title, not a heading in a display scale, and
+    // the pane never sized it — so it keeps the pane's own size and graffiti's scale
+    // cannot reach it. Without this it rendered at 28px instead of 20px.
+    .chapter-summary h4 {
+        font-size: 1em;
+    }
+
     .book-title {
         font-family: $primary-font;
         font-size: clamp(0.5rem, 5vw, 2rem);
