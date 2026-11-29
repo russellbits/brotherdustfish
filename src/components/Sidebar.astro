@@ -24,8 +24,8 @@ import ReleaseNotificationDialog from './ReleaseNotificationDialog.astro';
             </picture>
         </button>
         <h1 class="book-title"><a href="/">Brother Dustfish</a></h1>
-        <h4>A Novel in Progress</h4>
-        <h3>by <a href="https://www.goodreads.com/author/show/5019350.R_E_Warner">R.E. Warner</a></h3>
+        <span class="book-info subtitle">A Novel in Progress</span>
+        <span class="book-info byline">by <a href="https://www.goodreads.com/author/show/5019350.R_E_Warner">R.E. Warner</a></span>
         <!-- The sidebar's job is these three actions; the contents are the tab at the
              top of the screen now.
              The downloads are the *served* path, not the authored one: Astro copies
@@ -120,8 +120,27 @@ import ReleaseNotificationDialog from './ReleaseNotificationDialog.astro';
         a {
             color: white;
             text-decoration: none;
+            line-height: 3rem;
         }
 
+        a:hover {
+            text-decoration: underline;
+        }
+    }
+
+    .book-info {
+        display: block;
+        font-family: 'Georgia', serif;
+        font-size: 1.5rem;
+        font-weight: normal;
+        margin: 0;
+
+        a {
+            all: inherit;
+            display: inline;
+            text-decoration: none;
+            cursor: pointer;
+        }
         a:hover {
             text-decoration: underline;
         }
