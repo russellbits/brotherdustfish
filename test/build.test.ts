@@ -192,6 +192,24 @@ test('every API endpoint a page posts to actually shipped', { skip }, () => {
   }
 });
 
+// A background pointing at a path that does not exist is invisible until someone
+// looks at the page and sees a flat colour where a picture should be — and the authored
+// path is not the served one: `public/images/x.jpg` is served from `/images/x.jpg`.
+// Asserted on the stylesheet rather than on a component, because that is where the URL
+// ends up after the build. The size guard keeps it from passing vacuously if the
+// declaration ever goes away.
+test('every root-absolute background the stylesheet names actually shipped', { skip }, () => {
+  const refs = new Set(
+    [...stylesheet().matchAll(/url\((['"]?)(\/[^'")]*)\1\)/g)].map(([, , href]) => href),
+  );
+
+  assert.ok(refs.size > 0, 'the stylesheet names no root-absolute background at all');
+
+  for (const href of refs) {
+    assert.ok(existsSync(join(DIST, href)), `${href} is named by the CSS but is not in ${DIST}`);
+  }
+});
+
 // The contents are one mechanism at every width: a tab that pulls the chapters
 // down over the page. There is no sidebar list and no <details> disclosure left,
 // so the tab is the only way to the chapters and it has to be on every page.
@@ -414,6 +432,18 @@ test('the contents panel is a full screen darkened scrim, sized by the one token
 // The overlay was styled in two places — here and in CoverZoom.astro — where the
 // component won on specificity and the global rule quietly filled any property it did
 // not set. One owner, so there is nothing to reconcile.
+// The action buttons' vertical padding and the room reserved below them on a stacked
+// layout are one number. Below the breakpoint the stage's padding-bottom was zero, so
+// the last button sat flush against the bottom of the page.
+test('the sidebar actions and the room beneath them share one value', { skip }, () => {
+  const css = stylesheet();
+
+  assert.match(css, /--action-pad:\s*15px/);
+
+  const users = (css.match(/var\(--action-pad\)/g) ?? []).length;
+  assert.ok(users >= 2, `--action-pad is used by ${users} rules, expected at least 2`);
+});
+
 // The ornament's cells are built by the script, so they carry no scope attribute: a
 // scoped rule would silently never match them, which is the same trap the drop
 // expansions document. Their geometry and colours are the library's numbers, handed

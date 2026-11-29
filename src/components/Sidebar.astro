@@ -80,6 +80,11 @@ import ReleaseNotificationDialog from './ReleaseNotificationDialog.astro';
         padding: 2rem 1rem;
         text-align: center;
         color: var(--text-color-light);
+        // One value, two users: the action buttons' own vertical padding, and the room
+        // reserved below them on a stacked layout, where this element's bottom padding
+        // is otherwise nothing. Declared here because both live inside it, and the two
+        // must not drift apart.
+        --action-pad: 15px;
     }
 
     .cover-trigger {
@@ -186,8 +191,9 @@ import ReleaseNotificationDialog from './ReleaseNotificationDialog.astro';
     .sidebar-actions > :global(button) {
         // The book's own face rather than the theme's sans stack.
         font-family: 'Georgia', serif;
-        // A taller box, per the reader's 15px.
-        padding-block: 15px;
+        // A taller box, per the reader's 15px — the same number that sets the room
+        // below the last of them on a stacked layout.
+        padding-block: var(--action-pad);
         // At 65% width a label like "Download Ebook" would wrap, and a wrapped label in
         // a centred button looks like a mistake.
         white-space: nowrap;
@@ -211,9 +217,11 @@ import ReleaseNotificationDialog from './ReleaseNotificationDialog.astro';
             // the fallback for browsers without dvh.
             min-height: 100vh;
             min-height: 100dvh;
-            // 48px above the cover and none below: the total is the 3rem the
-            // cover's own height calculation subtracts.
-            padding: 48px 0 0 0;
+            // 48px above the cover — the 3rem the cover's own height calculation
+            // subtracts — and the actions' own padding below, so the last button has
+            // as much room under it as inside it. Without that the button sat flush
+            // against the bottom of the page.
+            padding: 48px 0 var(--action-pad) 0;
         }
 
         // The cover carries the book's identity, so the wordmark is redundant below
