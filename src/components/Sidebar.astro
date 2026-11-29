@@ -90,6 +90,11 @@ import ReleaseNotificationDialog from './ReleaseNotificationDialog.astro';
         margin: 0;
         padding: 0;
         background: none;
+        // The design system styles every `button` by element, which put a bevel on
+        // this one: an inset top highlight plus a drop shadow, and a 12px radius.
+        // This is the cover, not a design-system button, so both come off.
+        box-shadow: none;
+        border-radius: 0;
         color: inherit;
         font: inherit;
         line-height: 0;
@@ -120,6 +125,21 @@ import ReleaseNotificationDialog from './ReleaseNotificationDialog.astro';
         a:hover {
             text-decoration: underline;
         }
+    }
+
+    // Sidebar links wear the same green as the links in the chapter text
+    // (`--expansion-accent`, which resolves to `--accent-color`). Left alone they
+    // rendered in the browser's default link colour — a periwinkle that is in nobody's
+    // palette here. `--sidebar-link-hover` is that same green, already tuned for
+    // contrast against this dark column, and it is what these links hovered to before.
+    //
+    // The downloads are excluded because they are design-system buttons (`.button`),
+    // and the wordmark because the book's own title is set white on purpose.
+    a:not(.button):not(.book-title a) {
+        color: var(--sidebar-link-hover);
+        text-decoration: underline;
+        text-decoration-thickness: 1px;
+        text-underline-offset: 3px;
     }
 
     .sidebar-actions {
