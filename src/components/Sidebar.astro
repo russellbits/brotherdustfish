@@ -38,10 +38,10 @@ import ReleaseNotificationDialog from './ReleaseNotificationDialog.astro';
                  identical — while a real `<button type="button">` cannot download a
                  file, and would break middle-click, open-in-new-tab and no-JS. -->
             <a class="button success" href="/downloads/brother-dustfish.250922.pdf" download>
-                📄 Download PDF
+                Download PDF
             </a>
             <a class="button success" href="/downloads/brother-dustfish.250922.epub" download>
-                📖 Download Ebook
+                Download Ebook
             </a>
             <ReleaseNotificationDialog />
         </div>
@@ -165,8 +165,33 @@ import ReleaseNotificationDialog from './ReleaseNotificationDialog.astro';
         display: flex;
         flex-direction: column;
         gap: 0.75rem;
-        width: min(100%, 18rem);
+        // Narrower than the column: the buttons read as buttons rather than as two
+        // rules across the sidebar, and the width comes off the left and right only.
+        width: min(65%, 18rem);
         margin-top: 2rem;
+    }
+
+    // Three adjustments to the design system's button, for the sidebar's set only.
+    //
+    // `:global` reaches the Reserve A Copy button too, which the dialog component
+    // renders: the class is the contract, since that element cannot carry this
+    // component's style scope.
+    //
+    // Both spellings, and only direct children: the two downloads are anchors carrying
+    // `.button`, while the dialog renders a real `<button class="success">` with no
+    // `.button` on it because the design system styles buttons by element there. The
+    // child combinator is what keeps this off the dialog's own submit and close
+    // buttons, which live deeper inside the popover this container also holds.
+    .sidebar-actions > :global(.button),
+    .sidebar-actions > :global(button) {
+        // The book's own face rather than the theme's sans stack.
+        font-family: 'Georgia', serif;
+        // A taller box, per the reader's 15px.
+        padding-block: 15px;
+        // At 65% width a label like "Download Ebook" would wrap, and a wrapped label in
+        // a centred button looks like a mistake.
+        white-space: nowrap;
+        color: #1b3b1b;
     }
 
     // The buttons' own look is the design system's: `.button.success` from
