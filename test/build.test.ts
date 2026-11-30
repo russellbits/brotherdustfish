@@ -452,13 +452,12 @@ test('the sidebar actions and the room beneath them share one value', { skip }, 
 test('the contents tab is a trapezoid that travels off the foot of the screen', { skip }, () => {
   const css = stylesheet();
 
-  // Long edge at the bottom and the top edge pulled in by 12px each side. Checked by
-  // sampling the painted tab as well: its top row is 12px narrower per side than the
-  // bottom row, which is the shape this polygon describes and the way up it should be.
-  assert.match(
-    css,
-    /\.toc-tab[^{]*\{[^}]*clip-path:polygon\(12px 0,calc\(100% - 12px\) 0,100% 100%,0 100%\)/,
-  );
+  // Clipped to *something*, rather than a rectangle: the exact curve is the reader's to
+  // iterate on, and has already been through a polygon and into a `shape()` with rounded
+  // corners, so pinning the coordinates would only mean editing this test to match each
+  // revision. The half that is behaviour rather than taste — the travel — is pinned
+  // below.
+  assert.match(css, /\.toc-tab[^{]*\{[^}]*clip-path:/);
 
   // And square corners. The design system's base `button` rule carries a 12px radius,
   // which rounds the background *inside* the clip-path and visibly blunts the wide edge
@@ -488,6 +487,70 @@ test('the life ornament is styled globally, from the library’s own numbers', {
   assert.ok(css.includes('background-color:var(--life-alive)'));
 
   assert.ok(!/c3b29d|6f665a/i.test(css), 'the stylesheet hardcodes a cell colour');
+});
+
+// The design system has a `:where([class*="theme-"])` rule that sets the page's own
+// background and foreground on *every* element whose class contains "theme-" — the
+// switch's two glyphs included. Unanswered, each glyph paints itself a square of page
+// colour and takes the page's text colour: a near-black sun on a square of near-white,
+// sitting on a black knob, and the reverse at night. The glyphs have to say both.
+test('the theme switch glyphs carry no background of their own', { skip }, () => {
+  const css = stylesheet();
+
+  // `0 0` is the minifier's spelling of `none` in a background shorthand, as it is for
+  // the cover trigger, so both spellings are accepted.
+  assert.match(
+    css,
+    /\.theme-toggle__icon\[data-astro-cid-[^\]]*\]\{[^}]*(?:background:none|background:0 0)/,
+  );
+  assert.match(
+    css,
+    /\.theme-toggle__icon\[data-astro-cid-[^\]]*\]\{[^}]*color:var\(--toggle-knob-icon\)/,
+  );
+});
+
+// The two states are each other's reverse: a dark knob with a light glyph in daylight,
+// a light knob with a dark glyph at night. Asserted as a relationship between the two
+// tokens rather than as four hex values, so restyling the pair stays free while
+// flipping one of them does not. (This one passed as written: the tokens were already
+// the right way round — it was the glyphs above that disagreed with them.)
+test('the theme switch inverts between its two states', { skip }, () => {
+  const css = stylesheet();
+
+  const luminance = (hex: string): number => {
+    const full = hex.length === 4 ? hex.replace(/#(.)(.)(.)/, '#$1$1$2$2$3$3') : hex;
+    const [r, g, b] = [1, 3, 5]
+      .map((i) => parseInt(full.slice(i, i + 2), 16) / 255)
+      .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+
+  // Whole `:root…{…}` blocks, then the two that carry the switch's tokens — matched on
+  // the selector *and* the body, because there are several `:root` blocks and the first
+  // is the design system's.
+  const roots = [...css.matchAll(/(:root[^{]*)\{([^}]*)\}/g)].map(([, selector, body]) => ({
+    selector,
+    body,
+  }));
+
+  const pair = (dark: boolean) => {
+    const block = roots.find(
+      (r) => r.body.includes('--toggle-knob:') && r.selector.includes('data-theme') === dark,
+    );
+    assert.ok(block, `no ${dark ? 'night' : 'daylight'} block with the knob tokens`);
+
+    const knob = block.body.match(/--toggle-knob:\s*(#[0-9a-f]+)/i)?.[1];
+    const icon = block.body.match(/--toggle-knob-icon:\s*(#[0-9a-f]+)/i)?.[1];
+    assert.ok(knob && icon, `expected both knob tokens, got ${knob} and ${icon}`);
+
+    return { knob: luminance(knob), icon: luminance(icon) };
+  };
+
+  const day = pair(false);
+  const night = pair(true);
+
+  assert.ok(day.knob < day.icon, 'in daylight the knob should be darker than its glyph');
+  assert.ok(night.knob > night.icon, 'at night the knob should be lighter than its glyph');
 });
 
 test('the cover overlay is styled in one place, with the values that work', { skip }, () => {

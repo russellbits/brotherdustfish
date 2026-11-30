@@ -167,9 +167,23 @@
         width: 16px;
         height: 16px;
         transition: opacity 0.3s ease, transform 0.4s ease;
+        // Both stated, because the design system will otherwise paint them: it has a
+        // `:where([class*="theme-"])` rule that sets the *page's* background and text
+        // colour on every element whose class contains "theme-", and this glyph's
+        // does. That drew a square of page colour behind each glyph and recoloured it to
+        // the page's foreground — a near-black sun on a square of near-white sitting on
+        // a black knob, and the mirror of that at night, instead of the switch's own
+        // pair. A direct declaration is also what beats it: the rule reaches these
+        // elements directly, so inheriting the knob's colour is not enough.
+        background: none;
+        color: var(--toggle-knob-icon);
     }
 
     .theme-toggle__icon--sun {
+        // Hollow, so the sun is the ring and its rays — the glyph's own shape. It was
+        // set to `fill: white` while the stroke was dark, as a way of getting any white
+        // into it; with the colour above doing that job, the original reads as intended.
+        // `fill: white` still fills the disc, if that is the look you want.
         fill: none;
         stroke: currentColor;
         stroke-width: 2;
