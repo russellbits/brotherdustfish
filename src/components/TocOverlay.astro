@@ -39,6 +39,10 @@ const chapters = orderedChapters(await getCollection('chapters'));
 
     function setOpen(open: boolean) {
         panel()?.classList.toggle(OPEN_CLASS, open);
+        // The tab carries the same state, and for a reason beyond the attribute: open,
+        // it is what travels to the foot of the viewport, and closed it is what returns
+        // to the top. One class, so the two cannot disagree about which way is which.
+        tab()?.classList.toggle(OPEN_CLASS, open);
         // The tab is the control that opens it, so the tab carries the state.
         tab()?.setAttribute('aria-expanded', String(open));
     }
@@ -90,11 +94,34 @@ const chapters = orderedChapters(await getCollection('chapters'));
         height: var(--toc-bar);
         padding: 0 1.5rem;
         border: 0;
-        border-radius: 0 0 0.5rem 0.5rem;
-        background: #000;
+        // Square, because the design system's base `button` rule carries a 12px radius:
+        // it rounds the background *inside* the clip-path, which blunts the wide edge of
+        // the trapezoid rather than rounding anything anybody asked to be rounded.
+        border-radius: 0;
+        // A trapezoid hanging from the top of the screen: the long edge is the one at
+        // the bottom, and the top edge is pulled in by 12px each side, so the shape
+        // flares away from the screen edge rather than tapering toward it. `clip-path`
+        // because the shape is the whole point here — a radius could only round the
+        // corners of a rectangle, and a pseudo-element triangle would need a second box
+        // to colour.
+        clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 12px 100%);clip-path: shape(
+            from 0 0,
+            line to 100% 0,
+            line to calc(100% - 10px) calc(100% - 4px),
+            arc to calc(100% - 16px) 100% of 6px cw,
+            line to 16px 100%,
+            arc to 10px calc(100% - 4px) of 6px cw,
+            close
+          );
+        // border-radius: 0.5rem;
+        background: #000;    // the clip-path cuts this into the shape
+        // Waiting until the move is over before hiding is what lets the tab leave the
+        // screen rather than blink out of it; on the way back the base rule hides
+        // nothing, so it reappears at the foot and slides up.
+        transition: transform 0.35s ease, visibility 0s;
         color: var(--text-color-light);
         font-family: 'Georgia', serif;
-        font-size: 0.95rem;
+        font-size: 1.2rem;
         white-space: nowrap;
         cursor: pointer;
         -webkit-tap-highlight-color: transparent;
@@ -106,6 +133,20 @@ const chapters = orderedChapters(await getCollection('chapters'));
         &:focus-visible {
             outline: 2px solid var(--sidebar-link-hover);
             outline-offset: -4px;
+        }
+
+        // Open, the tab has ridden down the screen with the panel that appeared and is
+        // waiting just past the foot of the viewport — the overlay is what is left
+        // behind. Nothing floats over the contents, and nothing of the tab is left to
+        // click, which is why any click on the overlay is what closes it.
+        //
+        // `100vh` and then `100dvh`: on a phone `vh` includes the address bar, so the
+        // vh line would leave the tab's nose showing at the bottom of the screen.
+        &.is-open {
+            transform: translate(-50%, 100vh);
+            transform: translate(-50%, 100dvh);
+            visibility: hidden;
+            transition: transform 0.35s ease, visibility 0s linear 0.35s;
         }
     }
 
@@ -146,7 +187,9 @@ const chapters = orderedChapters(await getCollection('chapters'));
 
     @media (prefers-reduced-motion: reduce) {
         .toc-panel,
-        .toc-panel.is-open {
+        .toc-panel.is-open,
+        .toc-tab,
+        .toc-tab.is-open {
             transition: none;
         }
     }
