@@ -62,9 +62,10 @@ $transition-speed: 0.5s;
 // The contents tab at the top of the screen, and the darkened transparency the two
 // full-view overlays share.
 :root {
-    // The tab's height, and one value for its three users: the tab's own box, the
-    // contents panel's clearance below that tab, and the cover's box on a stacked
-    // layout. Nothing else may carry its own copy of the number.
+    // The contents tab's height, and one value for its two users: the tab's own box,
+    // and the panel's clearance below that tab. Nothing else may carry its own copy of
+    // the number. (The cover's box used to be a third until the cover became fitted to
+    // the screen's width, which took its height out of the viewport's arithmetic.)
     --toc-bar: 3rem;
 
     // The contents panel and the early-purchase dialog. "80% transparent" in the

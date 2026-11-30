@@ -18,12 +18,12 @@ import breakpointSource from '../styles/_breakpoint.scss?raw';
  * because comments here are stripped from the bundle, whereas the SCSS file is
  * shipped verbatim as the string the `?raw` import returns.
  *
- * 1366px is the widest iPad in landscape, so every tablet stacks. Below it the
- * sidebar becomes the site's cover — a full-height stage with the sign-up just
- * past the fold — with the reading pane at full width; above it the sidebar is
- * the 350px column it has always been. The cost is that a 1366px laptop stacks too — if that
- * matters more than covering the largest iPad, lower the declaration; it is the
- * only place to change.
+ * 900px is the cover art's own width: `book-cover-900x1245.jpg` is 900 wide by 1245
+ * tall, and at or below that width the sidebar stops being a column and becomes the
+ * cover — the picture fitted to the width of the screen with its top at the top of
+ * the screen, and the sidebar's actions below it — while the reading pane goes full
+ * width. Above it the sidebar is the 350px column it has always been. The number
+ * comes from that file, so replacing the cover art means revisiting this.
  *
  * `?raw` makes this module Vite-only: a bare `node --test` script resolves the
  * literal `?raw` suffix as part of the filename. Nothing does today; if something
