@@ -423,10 +423,11 @@ test('the contents panel is a full screen darkened scrim, sized by the one token
   assert.match(css, /\.toc-panel[^{]*\{[^}]*position:fixed/);
   assert.match(css, /\.toc-panel[^{]*\{[^}]*transform:translateY\(-100%\)/);
 
-  // One value with three users: the tab's height, the panel's clearance below that
-  // tab, and the cover's box.
+  // Two users now: the tab's own height, and the panel's clearance below that tab. It
+  // used to have a third — the cover's box on a stacked layout — until the cover became
+  // fitted to the screen's width, when its height stopped being a sum of the viewport.
   const users = (css.match(/var\(--toc-bar\)/g) ?? []).length;
-  assert.ok(users >= 3, `--toc-bar is used by ${users} rules, expected at least 3`);
+  assert.ok(users >= 2, `--toc-bar is used by ${users} rules, expected at least 2`);
 });
 
 // The overlay was styled in two places — here and in CoverZoom.astro — where the
@@ -442,6 +443,31 @@ test('the sidebar actions and the room beneath them share one value', { skip }, 
 
   const users = (css.match(/var\(--action-pad\)/g) ?? []).length;
   assert.ok(users >= 2, `--action-pad is used by ${users} rules, expected at least 2`);
+});
+
+// The tab hangs off the top of the screen as a trapezoid — long edge up — and clicking
+// it sends it down the screen alongside the panel that appears, to wait just past the
+// foot of the viewport, leaving the overlay behind. Both halves matter: a shape that
+// never travels, or travel with no shape, is a different thing from what was asked for.
+test('the contents tab is a trapezoid that travels off the foot of the screen', { skip }, () => {
+  const css = stylesheet();
+
+  // Long edge at the bottom and the top edge pulled in by 12px each side. Checked by
+  // sampling the painted tab as well: its top row is 12px narrower per side than the
+  // bottom row, which is the shape this polygon describes and the way up it should be.
+  assert.match(
+    css,
+    /\.toc-tab[^{]*\{[^}]*clip-path:polygon\(12px 0,calc\(100% - 12px\) 0,100% 100%,0 100%\)/,
+  );
+
+  // And square corners. The design system's base `button` rule carries a 12px radius,
+  // which rounds the background *inside* the clip-path and visibly blunts the wide edge
+  // of the trapezoid unless this rule says otherwise.
+  assert.match(css, /\.toc-tab[^{]*\{[^}]*border-radius:0/);
+
+  // `100dvh` only, not the `100vh` fallback the source carries: the minifier drops it
+  // for the configured browser targets, the same way it rewrites a colour it can.
+  assert.match(css, /\.toc-tab[^{]*\.is-open[^{]*\{[^}]*transform:translate\(-50%,100dvh\)/);
 });
 
 // The ornament's cells are built by the script, so they carry no scope attribute: a

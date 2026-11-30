@@ -205,23 +205,25 @@ import ReleaseNotificationDialog from './ReleaseNotificationDialog.astro';
     // owns only where they sit, not what they look like.
 
     @media (max-width: $tablet-max) {
-        // Below the breakpoint the sidebar is the site's cover: a full-height stage
-        // whose contents are centered down the screen, with the actions just past
-        // the fold. It is the same stage on every page, so the cover's height
-        // calculation below is right everywhere.
+        // Below the breakpoint the sidebar is the site's cover: the art fitted to the
+        // width of the screen with its top at the top of the screen, and the actions
+        // beneath it. It is the same stage on every page.
         .sidebar-content {
-            justify-content: center;
+            // `flex-start`, not `center`: the cover has to start at the top of the
+            // screen, and centring would push it down whenever the art is shorter than
+            // the viewport.
+            justify-content: flex-start;
             gap: 1rem;
             // dvh, not vh: on mobile Safari `vh` includes the address bar, so the
             // stage would be taller than the screen and clipped. The vh line is
             // the fallback for browsers without dvh.
             min-height: 100vh;
             min-height: 100dvh;
-            // 48px above the cover — the 3rem the cover's own height calculation
-            // subtracts — and the actions' own padding below, so the last button has
-            // as much room under it as inside it. Without that the button sat flush
-            // against the bottom of the page.
-            padding: 48px 0 var(--action-pad) 0;
+            // Nothing above the cover, so the art is flush with the top of the screen
+            // and the contents tab floats over it: the tab is fixed, so it reserves no
+            // room and moves nothing. At the bottom, the actions' own padding, so the
+            // last button has as much room under it as inside it.
+            padding: 0 0 var(--action-pad) 0;
         }
 
         // The cover carries the book's identity, so the wordmark is redundant below
@@ -231,59 +233,32 @@ import ReleaseNotificationDialog from './ReleaseNotificationDialog.astro';
             display: none;
         }
 
-        // Below the breakpoint the cover is a whole screen of flat art on every page:
-        // the reading pane and the actions all sit below it, which is what makes
-        // tapping it meaningful.
+        // Below the breakpoint the cover is the front door: the flat art at the width
+        // of the screen, whole, with the reading pane and the actions below it — which
+        // is what makes tapping it meaningful.
         .cover-trigger {
             display: block;
             width: 100%;
-            // The stage's 3rem of top padding is what clears the contents tab, so the
-            // tab never sits over the artwork — the cover's author line is at its top
-            // left — and the cover starts where the tab ends.
-            //
-            // Subtracting the stage's own gap as well is what puts the actions just
-            // past the fold: cover + gap now lands exactly on 100dvh. Without it the
-            // top of the actions sat ~32px up inside the first screen, so the cover no
-            // longer read as a full screen of cover art.
-            height: calc(100dvh - var(--toc-bar) - 1rem);
+            // Fitted to the width, so the art's own 900x1245 ratio sets the height:
+            // nothing is cropped, and the picture's top edge is the top of the screen.
+            // A tall phone therefore shows the whole cover and much of the page under
+            // it, rather than one cropped screen of art.
+            height: auto;
         }
 
         .cover-trigger picture {
             display: block;
             width: 100%;
-            height: 100%;
         }
 
         .cover-trigger img {
             display: block;
             width: 100%;
-            height: 100%;
-            // The box fills the screen on both axes either way; what varies is whether
-            // the image inside it fills too, or sits whole within it. Decide that from
-            // the box's shape against the cover's own ratio below.
-            object-fit: contain;
+            height: auto;
         }
 
-        // A box narrower than the cover's 900/1245 ratio — every portrait phone, whose
-        // box is 0.46-0.56 — scales the image by height, so the *whole* height shows and
-        // the excess falls off the right edge. Anchoring left is what keeps the left
-        // margin intact, and that margin is where "A Novel by R. E. Warner" and the
-        // opening letter of the title sit. Cropping happens inside the box, so nothing
-        // overflows the page and there is nothing to scroll sideways.
-        @media (max-aspect-ratio: 900 / 1245) {
-            .cover-trigger img {
-                object-fit: cover;
-                object-position: left center;
-            }
-        }
-
-        // A box *wider* than that ratio — a landscape tablet, at 1.33-1.44 — would scale
-        // by width instead and crop vertically, and there is no right-crop to take: the
-        // cover's own title sits at the bottom of the image. With the wordmark hidden
-        // below this breakpoint, a vertical crop would leave the book unnamed. So on
-        // those screens the image is contained: the box still fills the screen, and the
-        // whole cover sits inside it.
-        //
-        // If the cover art is ever replaced, this ratio changes with it.
+        // No `object-fit` and no portrait/landscape special cases any more: fitting the
+        // art to the width means every screen shows all of it, so there is no crop to
+        // place. Those two rules existed only to choose how a cropped cover should sit.
     }
 </style>
