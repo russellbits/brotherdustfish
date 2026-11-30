@@ -423,10 +423,11 @@ test('the contents panel is a full screen darkened scrim, sized by the one token
   assert.match(css, /\.toc-panel[^{]*\{[^}]*position:fixed/);
   assert.match(css, /\.toc-panel[^{]*\{[^}]*transform:translateY\(-100%\)/);
 
-  // One value with three users: the tab's height, the panel's clearance below that
-  // tab, and the cover's box.
+  // Two users now: the tab's own height, and the panel's clearance below that tab. It
+  // used to have a third — the cover's box on a stacked layout — until the cover became
+  // fitted to the screen's width, when its height stopped being a sum of the viewport.
   const users = (css.match(/var\(--toc-bar\)/g) ?? []).length;
-  assert.ok(users >= 3, `--toc-bar is used by ${users} rules, expected at least 3`);
+  assert.ok(users >= 2, `--toc-bar is used by ${users} rules, expected at least 2`);
 });
 
 // The overlay was styled in two places — here and in CoverZoom.astro — where the
