@@ -1,5 +1,5 @@
 ---
-import { chapterHref, type Chapter } from '../lib/chapters';
+import { chapterHref, toRoman, type Chapter } from '../lib/chapters';
 
 interface Props {
     chapters: Chapter[];
@@ -19,7 +19,7 @@ const { chapters } = Astro.props;
     {chapters.map((chapter) => (
         <li>
             <a href={chapterHref(chapter)}>
-                <span class="toc-number">Chapter {chapter.data.number}</span>
+                <span class="toc-number">Chapter {toRoman(chapter.data.number)}</span>
                 <span class="toc-title">{chapter.data.title}</span>
                 <span class="toc-summary">{chapter.data.summary}</span>
             </a>
