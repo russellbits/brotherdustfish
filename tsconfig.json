@@ -1,19 +1,17 @@
 {
   "extends": "astro/tsconfigs/strict",
+  "include": [".astro/types.d.ts", "**/*"],
   "compilerOptions": {
     "checkJs": true,
-    "jsxImportSource": "astro",
-    "baseUrl": ".",
     "paths": {
-      "@components/*": ["src/components/*"],
-      "@layouts/*": ["src/layouts/*"],
-      "@pages/*": ["src/pages/*"],
-      "@styles/*": ["src/styles/*"]
+      "@components/*": ["./src/components/*"],
+      "@layouts/*": ["./src/layouts/*"],
+      "@pages/*": ["./src/pages/*"],
+      "@styles/*": ["./src/styles/*"]
     }
   },
-  // Deliberately NOT excluding .astro: astro/tsconfigs/strict includes
-  // .astro/types.d.ts, which supplies the ImportMetaEnv types that dropHref's
-  // `import.meta.env?.BASE_URL` relies on. Excluding it would untype that
-  // expression and fail `astro check`.
-  "exclude": ["build", "node_modules", "the-hyperarticle", "stylesheets", "script.js", ".superpowers"]
+  // Deliberately NOT excluding .astro: .astro/types.d.ts (included above)
+  // supplies the ImportMetaEnv types that dropHref's `import.meta.env?.BASE_URL`
+  // relies on. Excluding it would untype that expression and fail `astro check`.
+  "exclude": ["build", "node_modules", ".superpowers", "docs"]
 }

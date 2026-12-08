@@ -39,17 +39,33 @@ export function shouldFade(element: { getAttribute(name: string): string | null 
 }
 
 /**
- * The fragment htmx inserted after `target`.
+ * The fragment htmx inserted beside `target`.
  *
- * Every mode swaps `afterend`, so the new fragment is always the target's next
- * element sibling — including inline mode, where the fragment lands between the
- * link and the indicator span. Identified by the `-exp` id suffix, which is the
- * only marker that distinguishes it from the indicator.
+ * `inline` and `sentence` swap `afterend`, so their fragment is the target's next
+ * element sibling — including inline mode, where it lands between the link and the
+ * indicator span. `paragraph` swaps `beforebegin`, so its fragment is the *previous*
+ * sibling instead, and the reveal is told only which element the mode targeted: the
+ * side is not in the event, so both have to be looked at.
+ *
+ * Next is checked first because it is the common case, and because htmx inserts a
+ * `beforebegin` swap immediately before the target — so where both sides hold one,
+ * the one behind is the one just inserted and the one ahead belongs to something
+ * else. Identified by the `-exp` id suffix, the only marker that tells a fragment
+ * apart from the indicator span.
  */
-export function insertedAfter(target: { nextElementSibling: unknown }): RevealElement | null {
-    const next = target.nextElementSibling as RevealElement | null | undefined;
+export function insertedNear(target: {
+    nextElementSibling: unknown;
+    previousElementSibling: unknown;
+}): RevealElement | null {
+    for (const side of [target.nextElementSibling, target.previousElementSibling]) {
+        const candidate = side as RevealElement | null | undefined;
 
-    return next && typeof next.id === 'string' && next.id.endsWith('-exp') ? next : null;
+        if (candidate && typeof candidate.id === 'string' && candidate.id.endsWith('-exp')) {
+            return candidate;
+        }
+    }
+
+    return null;
 }
 
 function wrapTextNodes(node: Node, counter: { index: number }): void {
@@ -172,7 +188,9 @@ export function handleReveal(event: Event): void {
 
     if (!target || typeof target !== 'object') return;
 
-    const inserted = insertedAfter(target as { nextElementSibling: unknown });
+    const inserted = insertedNear(
+        target as { nextElementSibling: unknown; previousElementSibling: unknown },
+    );
 
     if (!inserted) return;
 

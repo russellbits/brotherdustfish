@@ -127,8 +127,9 @@ export function dropHref(chapterId: string, slug: string): string {
 /**
  * What `hx-target` points at, per mode.
  *
- * `inline` swaps after the link itself, `sentence` after the sentence anchor, and
- * `paragraph` after the whole paragraph. `hx-swap` is `afterend` in all three.
+ * `inline` targets the link itself, `sentence` the sentence anchor, and `paragraph`
+ * the whole paragraph. Which side of the target the expansion lands on is
+ * `expansionSwap`.
  */
 export function expansionTarget(mode: DropMode, coords: DropCoords): string {
     switch (mode) {
@@ -139,6 +140,18 @@ export function expansionTarget(mode: DropMode, coords: DropCoords): string {
         default:
             return `#p${coords.para}s${coords.sent}l${coords.link}`;
     }
+}
+
+/**
+ * Which side of its target a mode's expansion lands on.
+ *
+ * `inline` and `sentence` go after their anchor: the gloss follows the term, and the
+ * aside follows the sentence it interrupts. `paragraph` goes *above* the paragraph
+ * instead — the anchor is the whole paragraph, and an expansion that interrupts it
+ * reads better over it than under it.
+ */
+export function expansionSwap(mode: DropMode): 'afterend' | 'beforebegin' {
+    return mode === 'paragraph' ? 'beforebegin' : 'afterend';
 }
 
 const NAMED_ENTITIES: Record<string, string> = {
