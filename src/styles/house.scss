@@ -6,6 +6,20 @@
 @use './layout';
 @use './transitions';
 
+@font-face {
+	font-family: 'Chunk Five';
+	src: url('/fonts/chunkfive-webfont.woff') format('woff');
+	font-weight: 100 900;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: 'Bebas';
+	src: url('/fonts/BebasNeue-webfont.woff') format('woff');
+	font-weight: 100 900;
+	font-display: swap;
+}
+
 * {
     margin: 0;
     box-sizing: border-box;
