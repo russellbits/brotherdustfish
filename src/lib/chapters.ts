@@ -49,3 +49,43 @@ export function chapterHref(chapter: Chapter): string {
 export function orderedChapters(chapters: Chapter[]): Chapter[] {
     return [...chapters].sort((a, b) => a.data.number - b.data.number);
 }
+
+const ROMAN_MAP: [number, string][] = [
+    [1000, 'M'],
+    [900, 'CM'],
+    [500, 'D'],
+    [400, 'CD'],
+    [100, 'C'],
+    [90, 'XC'],
+    [50, 'L'],
+    [40, 'XL'],
+    [10, 'X'],
+    [9, 'IX'],
+    [5, 'V'],
+    [4, 'IV'],
+    [1, 'I'],
+];
+
+/**
+ * Converts a positive integer to Roman numerals.
+ * Supported range: 1 to 3999.
+ */
+export function toRoman(num: number): string {
+    if (typeof num !== 'number' || !Number.isInteger(num)) {
+        throw new TypeError(`Expected an integer, got: ${num}`);
+    }
+    if (num < 1 || num > 3999) {
+        throw new RangeError(`Number out of range (1-3999): ${num}`);
+    }
+
+    let remaining = num;
+    let result = '';
+    for (const [value, roman] of ROMAN_MAP) {
+        while (remaining >= value) {
+            result += roman;
+            remaining -= value;
+        }
+    }
+    return result;
+}
+

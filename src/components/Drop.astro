@@ -1,6 +1,13 @@
 ---
 import { getEntry } from 'astro:content';
-import { dropHref, expansionDomId, expansionTarget, normaliseTerm, parseDropSlug } from '../lib/drops';
+import {
+    dropHref,
+    expansionDomId,
+    expansionSwap,
+    expansionTarget,
+    normaliseTerm,
+    parseDropSlug,
+} from '../lib/drops';
 
 interface Props {
     /**
@@ -57,7 +64,7 @@ const href = dropHref(chapter, slug);
 ---
 
 <a id={slug} class="hx-link" href={href} hx-get={href}
-    hx-target={expansionTarget(mode, coords)} hx-swap="afterend"
+    hx-target={expansionTarget(mode, coords)} hx-swap={expansionSwap(mode)}
     hx-indicator={`#ind-${slug}`}
     data-drop-term={entry?.data.term}
     data-drop-para={String(coords.para)}

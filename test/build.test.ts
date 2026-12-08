@@ -80,6 +80,21 @@ test("the home page carries chapter 1's drop link with everything derived", { sk
   }
 });
 
+// Paragraph mode is the one that goes above rather than after: its anchor is the whole
+// paragraph, and the expansion belongs over the paragraph it interrupts rather than
+// below it. Chapter 1 has both modes on the home page, which is why this can read them
+// apart — p1s1l1 above is sentence mode and swaps after its sentence anchor.
+test('a paragraph drop targets its paragraph and swaps in above it', { skip }, () => {
+  const page = html();
+
+  assert.ok(page.includes('data-drop-mode="paragraph"'), 'no paragraph-mode drop on the page');
+  assert.ok(page.includes('hx-target="#p4"'), 'the paragraph drop does not target its paragraph');
+  assert.ok(
+    page.includes('hx-swap="beforebegin"'),
+    'the paragraph drop does not swap in above the paragraph',
+  );
+});
+
 // htmx fires htmx:afterSwap on the SWAP TARGET, which for sentence and paragraph
 // modes is a sibling of the link — so an hx-on attribute on the link would never
 // fire and the reveal would silently not run. The hook is a delegated document
@@ -125,7 +140,8 @@ test('the home page is chapter 1 rather than a landing page', { skip }, () => {
   const page = html();
 
   assert.match(page, /<title>The Desert of Idex Mortez — Brother Dustfish<\/title>/);
-  assert.match(page, /class="chapter-ref"[^>]*>Chapter 1</);
+  assert.match(page, /class="chapter-ref"[^>]*>Chapter I</);
+  assert.match(page, /alt="Illustration for Chapter 1: The Desert of Idex Mortez"/);
   assert.ok(!page.includes('Start Reading'), 'the landing page CTA is still on the home page');
 });
 
@@ -244,6 +260,8 @@ test('every page carries the contents tab and a panel linking every chapter', { 
         `${where} does not link the chapter at ${href}`,
       );
     }
+
+    assert.match(page, /class="toc-number"[^>]*>Chapter I</);
   }
 });
 

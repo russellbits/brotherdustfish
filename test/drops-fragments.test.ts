@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  expansionSwap,
   expansionTarget,
   missingFragment,
   renderDrop,
@@ -18,11 +19,20 @@ const wrap = async (body: string, mode: DropMode, reveal: 'fade' | 'word' = 'wor
 
 // ── targets ──────────────────────────────────────────────────────────────────
 
-test('expansionTarget points at the anchor each mode swaps after', () => {
+test('expansionTarget points at the anchor each mode swaps against', () => {
   const coords = { para: 1, sent: 2, link: 3 };
   assert.equal(expansionTarget('inline', coords), '#p1s2l3');
   assert.equal(expansionTarget('sentence', coords), '#p1s2');
   assert.equal(expansionTarget('paragraph', coords), '#p1');
+});
+
+// Paragraph mode is the one that goes above rather than after: its anchor is the whole
+// paragraph, and the reader asked for the expansion to sit over the paragraph it
+// belongs to rather than below it.
+test('expansionSwap puts a paragraph drop above its paragraph', () => {
+  assert.equal(expansionSwap('inline'), 'afterend');
+  assert.equal(expansionSwap('sentence'), 'afterend');
+  assert.equal(expansionSwap('paragraph'), 'beforebegin');
 });
 
 // ── reveal decision ──────────────────────────────────────────────────────────
