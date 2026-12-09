@@ -78,7 +78,7 @@ article {
         // Was clamp(1rem, 5vw, 4rem). On a phone 5vw is about 19px, so it pinned
         // to the 1rem minimum and the chapter title rendered at body-text size.
         // A 3rem floor is what makes it a title again.
-        font-size: clamp(3rem, 5vw, 5rem);
+        font-size: clamp(3rem, 5vw, 4rem);
         // NOTE: leading is deliberately tight, but below 1 it only holds for a
         // single-line title. At a 3rem font the line boxes are 2.5rem, so a title
         // that wraps — "The Desert of Idex Mortez" on a narrow phone — has lines
