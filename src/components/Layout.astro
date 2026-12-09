@@ -75,11 +75,11 @@ const { title = "Brother Dustfish" } = Astro.props;
         </script>
     </head>
     <body class="layout-wrapper theme-soft-consumer">
-        <div id="navToggle" class="nav-toggle">
-            <svg id="arrow" width="16px" height="16px" viewBox="0 0 16 16" aria-hidden="true">
-                <polygon points="11 2 11 14 4 8" fill="currentColor" />
-            </svg>
-        </div>
+        <button id="navToggle" class="nav-toggle" type="button" aria-label="Toggle sidebar" aria-controls="sidebar">
+            <span class="nav-toggle__bar top"></span>
+            <span class="nav-toggle__bar middle"></span>
+            <span class="nav-toggle__bar bottom"></span>
+        </button>
         <Sidebar />
         <main class="main-content">
             <slot />
@@ -166,6 +166,25 @@ const { title = "Brother Dustfish" } = Astro.props;
             // newly swapped page here.
             document.addEventListener('astro:after-swap', () => {
                 currentNumber = chapterNumber(location.pathname);
+            });
+        </script>
+        <script
+            is:inline
+            data-goatcounter="https://brotherdustfish.goatcounter.com/count"
+            async
+            src="//gc.zgo.at/count.js"
+        ></script>
+        <script>
+            // GoatCounter automatically records the initial full-page load.
+            // ClientRouter in-site navigations fire 'astro:page-load' after swap;
+            // notify GoatCounter so client-side chapter switches are counted.
+            document.addEventListener('astro:page-load', () => {
+                const gc = (window as unknown as { goatcounter?: { count: (vars?: { path: string }) => void } }).goatcounter;
+                if (typeof gc?.count === 'function') {
+                    gc.count({
+                        path: location.pathname + location.search + location.hash,
+                    });
+                }
             });
         </script>
     </body>
