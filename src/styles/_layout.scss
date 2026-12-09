@@ -30,7 +30,7 @@
     height: 100vh;
     position: sticky;
     top: 0;
-    // The picture, with a 65% black layer over it. The gradient sits in the same
+    // The picture, with an 85% black layer over it (20% darker). The gradient sits in the same
     // `background-image` list, where the first entry paints on top — so this is the
     // layer, with no pseudo-element and nothing extra to keep in sync.
     //
@@ -39,7 +39,7 @@
     // and `center` keeps that crop even on both sides. The colour stays underneath as
     // what shows if the image ever fails to load; a JPEG is opaque, so it is otherwise
     // covered.
-    background-image: linear-gradient(rgba(0, 0, 0, 0.65), rgba(0, 0, 0, 0.65)),
+    background-image: linear-gradient(rgba(0, 0, 0, 0.85), rgba(0, 0, 0, 0.85)),
         url('/images/sidebar-background.jpg');
     background-size: cover;
     background-position: center;
