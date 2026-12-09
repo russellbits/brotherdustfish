@@ -364,7 +364,11 @@ test('the collapsed sidebar keys the layout off the persisted element', { skip }
   );
   assert.match(
     css,
-    /\.layout-wrapper:has\(\.sidebar\.hidden\) \.nav-toggle svg\{[^}]*transform:rotate\(180deg\)/,
+    /\.layout-wrapper:has\(\.sidebar\.hidden\)[^{]*\.nav-toggle\{[^}]*left:20px/,
+  );
+  assert.match(
+    css,
+    /\.nav-toggle\{[^}]*left:350px/,
   );
   assert.ok(!css.includes('sidebar-collapsed'), 'the stylesheet still keys off the wrapper class');
 

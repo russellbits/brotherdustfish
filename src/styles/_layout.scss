@@ -102,12 +102,16 @@
 .nav-toggle {
     position: fixed;
     top: 20px;
-    left: 20px;
+    left: $sidebar-width;
+    transform: translateX(-50%);
     z-index: 1001;
-    display: grid;
-    place-items: center;
-    width: 34px;
-    height: 34px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 4px;
+    width: 36px;
+    height: 36px;
     padding: 0;
     cursor: pointer;
     background: var(--toggle-bg);
@@ -117,6 +121,7 @@
     box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);
     -webkit-tap-highlight-color: transparent;
     transition: left $transition-speed ease-in-out,
+        transform $transition-speed ease-in-out,
         background-color 0.4s ease,
         border-color 0.4s ease,
         color 0.4s ease;
@@ -126,16 +131,46 @@
         outline-offset: 3px;
     }
 
-    svg {
+    .nav-toggle__bar {
         display: block;
-        transition: transform 0.4s ease;
+        width: 16px;
+        height: 2px;
+        background-color: currentColor;
+        border-radius: 2px;
+        transition: transform $transition-speed ease-in-out,
+            opacity $transition-speed ease-in-out;
+        transform-origin: center;
+
+        // Open (default): the bars form an ✕ (close)
+        &.top {
+            transform: translateY(6px) rotate(45deg);
+        }
+        &.middle {
+            opacity: 0;
+        }
+        &.bottom {
+            transform: translateY(-6px) rotate(-45deg);
+        }
     }
 }
 
-// The same condition as the collapse above, so the arrow follows the sidebar's own
-// state and cannot be left pointing the wrong way after a navigation.
-.layout-wrapper:has(.sidebar.hidden) .nav-toggle svg {
-    transform: rotate(180deg);
+// When sidebar is collapsed, the button moves to the top-left corner (left: 20px)
+// and the bars reset to the 3-line hamburger menu.
+.layout-wrapper:has(.sidebar.hidden) .nav-toggle {
+    left: 20px;
+    transform: translateX(0);
+
+    .nav-toggle__bar {
+        &.top {
+            transform: translateY(0) rotate(0);
+        }
+        &.middle {
+            opacity: 1;
+        }
+        &.bottom {
+            transform: translateY(0) rotate(0);
+        }
+    }
 }
 
 @media (max-width: $tablet-max) {
@@ -179,7 +214,7 @@
     .main-content,
     .sidebar,
     .nav-toggle,
-    .nav-toggle svg {
+    .nav-toggle .nav-toggle__bar {
         transition: none;
     }
 }

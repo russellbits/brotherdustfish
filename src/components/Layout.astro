@@ -75,11 +75,11 @@ const { title = "Brother Dustfish" } = Astro.props;
         </script>
     </head>
     <body class="layout-wrapper theme-soft-consumer">
-        <div id="navToggle" class="nav-toggle">
-            <svg id="arrow" width="16px" height="16px" viewBox="0 0 16 16" aria-hidden="true">
-                <polygon points="11 2 11 14 4 8" fill="currentColor" />
-            </svg>
-        </div>
+        <button id="navToggle" class="nav-toggle" type="button" aria-label="Toggle sidebar" aria-controls="sidebar">
+            <span class="nav-toggle__bar top"></span>
+            <span class="nav-toggle__bar middle"></span>
+            <span class="nav-toggle__bar bottom"></span>
+        </button>
         <Sidebar />
         <main class="main-content">
             <slot />
