@@ -168,5 +168,24 @@ const { title = "Brother Dustfish" } = Astro.props;
                 currentNumber = chapterNumber(location.pathname);
             });
         </script>
+        <script
+            is:inline
+            data-goatcounter="https://brotherdustfish.goatcounter.com/count"
+            async
+            src="//gc.zgo.at/count.js"
+        ></script>
+        <script>
+            // GoatCounter automatically records the initial full-page load.
+            // ClientRouter in-site navigations fire 'astro:page-load' after swap;
+            // notify GoatCounter so client-side chapter switches are counted.
+            document.addEventListener('astro:page-load', () => {
+                const gc = (window as unknown as { goatcounter?: { count: (vars?: { path: string }) => void } }).goatcounter;
+                if (typeof gc?.count === 'function') {
+                    gc.count({
+                        path: location.pathname + location.search + location.hash,
+                    });
+                }
+            });
+        </script>
     </body>
 </html>

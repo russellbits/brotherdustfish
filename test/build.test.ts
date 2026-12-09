@@ -265,6 +265,29 @@ test('every page carries the contents tab and a panel linking every chapter', { 
   }
 });
 
+test('every page carries the goatcounter analytics script before </body>', { skip }, () => {
+  for (const file of renderedPages()) {
+    const page = readFileSync(file, 'utf8');
+    const where = relative(DIST, file);
+
+    assert.ok(
+      page.includes('data-goatcounter="https://brotherdustfish.goatcounter.com/count"'),
+      `${where} is missing goatcounter script`,
+    );
+    assert.ok(
+      page.includes('src="//gc.zgo.at/count.js"'),
+      `${where} is missing goatcounter src`,
+    );
+
+    const gcIndex = page.indexOf('data-goatcounter="https://brotherdustfish.goatcounter.com/count"');
+    const bodyCloseIndex = page.indexOf('</body>');
+    assert.ok(
+      gcIndex !== -1 && bodyCloseIndex !== -1 && gcIndex < bodyCloseIndex,
+      `${where} goatcounter is not before </body>`,
+    );
+  }
+});
+
 // ── the fragment ─────────────────────────────────────────────────────────────
 
 test('the fragment is served with the wrapper the mode calls for', { skip }, () => {
