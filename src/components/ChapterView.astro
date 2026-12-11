@@ -2,8 +2,6 @@
 import { render } from 'astro:content';
 import ChapterNav from './ChapterNav.astro';
 import LifeBreaks from './LifeBreaks.astro';
-import Drop from './Drop.astro';
-import { duplicateDropReferences } from '../lib/drop-references';
 import { toRoman, type Chapter } from '../lib/chapters';
 
 // One renderer for a chapter, so the home page — which is chapter 1 — and the
@@ -34,19 +32,6 @@ const imagesByFolder = new Map(
 const { chapter } = Astro.props;
 const { Content } = await render(chapter);
 const chapterImage = imagesByFolder.get(chapter.id);
-
-// Review Focus 2: two links sharing a slug would emit two elements with the same
-// DOM id and two requests for one fragment. Checked here rather than inside
-// <Drop> so it is stateless, and runs once per chapter render — whichever route
-// that render came from.
-const duplicates = duplicateDropReferences([{ id: chapter.id, body: chapter.body }]);
-
-if (duplicates.length > 0) {
-    throw new Error(
-        `${chapter.id}/chapter.mdx references ${duplicates.join(', ')} more than once. ` +
-            `Each slug must appear once, so that every link id is unique.`,
-    );
-}
 ---
 
 <article class="chapter-content">
@@ -63,7 +48,7 @@ if (duplicates.length > 0) {
         <h4>{chapter.data.summary}</h4>
     </div>
     <div class="chapter-body">
-        <Content components={{ Drop }} />
+        <Content />
     </div>
     <ChapterNav currentNumber={chapter.data.number} />
 </article>
