@@ -1,20 +1,10 @@
-// Client behaviour for drops: toggle, collapse, and the two reveals.
+// Client behaviour for in-chapter dropnotes: toggle, collapse, and the two reveals.
 //
-// Ported from the reference prototype's inline script, with one structural change:
-// the reveal runs from a single delegated listener rather than from `hx-on` on each
-// link. htmx dispatches `htmx:afterSwap` on the SWAP TARGET — `makeSettleInfo`
-// returns `elts: [target]` and the sole trigger site iterates those — so for
-// sentence and paragraph modes the event fires on an anchor or a paragraph that is
-// a SIBLING of the link, and an `hx-on` listener on the link never sees it. The
-// reveal would silently not run for two of the three modes.
+// In-chapter dropnotes are self-contained: the dropnote content is pre-rendered at
+// build time into a hidden template inside the page. When clicked, client JavaScript
+// clones the template and inserts it immediately before the link's enclosing paragraph.
 //
-// One listener registered at module scope also avoids the prototype's bug, where a
-// `{ once: true }` listener was added to `document.body` on every toggle and they
-// accumulated whenever a swap never landed.
-//
-// The DOM work is verified in the browser; there is no DOM implementation available
-// to node:test here. What is unit-tested is the logic that fails quietly — which
-// reveal a fragment asks for, and which element the fragment is.
+// Zero network requests, zero HTMX.
 
 const WORD_DELAY_MS = 60;
 
@@ -26,32 +16,19 @@ const COLLAPSE_FALLBACK_MS = 400;
 export interface RevealElement {
     id: string;
     getAttribute(name: string): string | null;
-    classList: { add(token: string): void };
+    classList?: { add(token: string): void };
 }
 
 /**
- * Whether a fragment asked to fade rather than be revealed word by word. The
- * decision was made at build time by `revealFor`, and travels here as
- * `data-drop-reveal` on the wrapper.
+ * Whether a dropnote asked to fade rather than be revealed word by word.
+ * Travels here as `data-drop-reveal="fade"` on the template/wrapper.
  */
 export function shouldFade(element: { getAttribute(name: string): string | null }): boolean {
     return element.getAttribute('data-drop-reveal') === 'fade';
 }
 
 /**
- * The fragment htmx inserted beside `target`.
- *
- * `inline` and `sentence` swap `afterend`, so their fragment is the target's next
- * element sibling — including inline mode, where it lands between the link and the
- * indicator span. `paragraph` swaps `beforebegin`, so its fragment is the *previous*
- * sibling instead, and the reveal is told only which element the mode targeted: the
- * side is not in the event, so both have to be looked at.
- *
- * Next is checked first because it is the common case, and because htmx inserts a
- * `beforebegin` swap immediately before the target — so where both sides hold one,
- * the one behind is the one just inserted and the one ahead belongs to something
- * else. Identified by the `-exp` id suffix, the only marker that tells a fragment
- * apart from the indicator span.
+ * Finds an expansion sibling beside a target.
  */
 export function insertedNear(target: {
     nextElementSibling: unknown;
@@ -102,8 +79,7 @@ export function revealWordByWord(element: Element): void {
 
 /**
  * Collapse is a DOM-only operation: mark the fragment as collapsing, remove it when
- * the animation ends, and re-enable the link. Nothing is cached and no state is
- * kept, which is what leaves nothing for the server to re-derive.
+ * the animation ends, and re-enable the link.
  */
 export function collapseExpansion(element: Element, link: Element, done?: () => void): void {
     element.classList.add('collapsing');
@@ -119,46 +95,66 @@ export function collapseExpansion(element: Element, link: Element, done?: () => 
     };
 
     element.addEventListener('animationend', finish, { once: true });
-
-    // A fallback, not a nicety: removal must not depend on an animation firing.
-    // An element whose reveal animation has already run keeps that animation-name,
-    // so adding the collapse class can start nothing at all — which is exactly what
-    // happened to image drops and left the figure on screen with no way to dismiss
-    // it. A timeout means the node always goes.
     window.setTimeout(finish, COLLAPSE_FALLBACK_MS);
 }
 
 /**
- * Click handler for a drop link. Exposed on `window` because the markup's `onclick`
+ * Click handler for a dropnote link. Exposed on `window` because the markup's `onclick`
  * attribute refers to it by name.
  */
 export function handleToggle(event: Event, expansionId: string): void {
-    const link = event.currentTarget;
+    event.preventDefault();
+    event.stopPropagation();
 
+    const link = event.currentTarget;
     if (!(link instanceof Element)) return;
 
     const existing = document.getElementById(expansionId);
-
     if (existing) {
-        // Stop htmx refetching while the fragment is animating out.
-        link.setAttribute('hx-disable', '');
-        event.preventDefault();
-        event.stopPropagation();
-
-        collapseExpansion(existing, link, () => link.removeAttribute('hx-disable'));
+        collapseExpansion(existing, link);
         return;
     }
 
+    const dropnoteId = link.getAttribute('data-dropnote-id') || expansionId.replace(/-exp$/, '');
+    const template = document.getElementById(`tmpl-${dropnoteId}`);
+    if (!template) {
+        console.warn(`Dropnote template "tmpl-${dropnoteId}" not found in page.`);
+        return;
+    }
+
+    const paragraph = link.closest('p');
+    if (!paragraph || !paragraph.parentNode) {
+        console.warn(`Enclosing paragraph for dropnote "${dropnoteId}" not found.`);
+        return;
+    }
+
+    const expansion = document.createElement('div');
+    expansion.id = expansionId;
+    expansion.className = 'expansion-paragraph';
+
+    const revealMode = template.getAttribute('data-drop-reveal') || 'word';
+    expansion.setAttribute('data-drop-reveal', revealMode);
+
+    if (template instanceof HTMLTemplateElement) {
+        expansion.appendChild(template.content.cloneNode(true));
+    } else {
+        for (const child of Array.from(template.childNodes)) {
+            expansion.appendChild(child.cloneNode(true));
+        }
+    }
+
+    paragraph.parentNode.insertBefore(expansion, paragraph);
     link.classList.add('expanded');
+
+    if (revealMode === 'fade') {
+        expansion.classList.add('expansion-fade');
+    } else {
+        revealWordByWord(expansion);
+    }
 }
 
 /**
- * The in-content collapse control.
- *
- * A figure can be tall enough to push its own term off the screen — the sample image
- * is 670px on a phone — so the affordance that dismisses it sits with the figure
- * rather than only on the link far above. It goes through the same
- * `collapseExpansion` the link uses, so the two cannot drift apart.
+ * The in-content collapse control for image dropnotes.
  */
 export function handleCollapseControl(event: Event): void {
     const origin = event.target;
@@ -170,36 +166,13 @@ export function handleCollapseControl(event: Event): void {
     const expansion = control.closest('[id$="-exp"]');
     if (!expansion) return;
 
-    // The wrapper's id is the link's id plus a suffix, so the link is derivable
-    // rather than having to be passed through the fragment.
-    const link = document.getElementById(expansion.id.replace(/-exp$/, ''));
-    if (!link) return;
-
     event.preventDefault();
-    // The same handshake the link performs: htmx must not refetch while it animates
-    // out, and a later click on the link re-expands.
-    link.setAttribute('hx-disable', '');
-    collapseExpansion(expansion, link, () => link.removeAttribute('hx-disable'));
-}
-
-/** Delegated reveal for every swap, whichever element the mode targeted. */
-export function handleReveal(event: Event): void {
-    const target = (event as CustomEvent<{ elt?: unknown }>).detail?.elt;
-
-    if (!target || typeof target !== 'object') return;
-
-    const inserted = insertedNear(
-        target as { nextElementSibling: unknown; previousElementSibling: unknown },
-    );
-
-    if (!inserted) return;
-
-    if (shouldFade(inserted)) inserted.classList.add('expansion-fade');
-    else revealWordByWord(inserted as unknown as Element);
+    const dropnoteId = expansion.id.replace(/-exp$/, '');
+    const link = document.querySelector(`[data-dropnote-id="${dropnoteId}"], a[href="#${dropnoteId}"]`);
+    collapseExpansion(expansion, link ?? document.createElement('span'));
 }
 
 if (typeof document !== 'undefined') {
-    document.addEventListener('htmx:afterSwap', handleReveal);
     document.addEventListener('click', handleCollapseControl);
     Object.assign(window, { handleToggle });
 }

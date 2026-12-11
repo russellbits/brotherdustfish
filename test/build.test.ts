@@ -17,10 +17,7 @@ const config = (await import('../astro.config.mjs')).default;
 const DIST = resolve(process.cwd(), config.outDir ?? 'dist');
 // Chapter 1 is the site's home page, so this is where its content is asserted.
 const PAGE = join(DIST, 'index.html');
-const FRAGMENT = join(DIST, 'drops/01-meet-able/p1s1l1.html');
-// Keyed on the home page, NOT on the fragment: if the guard also required the
-// fragment to exist, a missing fragment route would skip these tests instead of
-// failing them — which is precisely the regression they exist to catch.
+// Keyed on the home page:
 // Names the directory it looked in, so a mismatch between this and outDir is
 // diagnosable rather than a silent pass.
 const skip = existsSync(PAGE) ? false : `nothing built in ${DIST} — run \`npm run build\` first`;
@@ -56,70 +53,38 @@ const renderedPages = (): string[] =>
 
 // ── the link ─────────────────────────────────────────────────────────────────
 
-test("the home page carries chapter 1's drop link with everything derived", { skip }, () => {
+test("the home page carries chapter 1's dropnote links and in-page templates", { skip }, () => {
   const page = html();
 
-  for (const fragment of [
-    'id="p1s1l1"',
-    'class="hx-link"',
-    'href="/drops/01-meet-able/p1s1l1.html"',
-    'hx-get="/drops/01-meet-able/p1s1l1.html"',
-    'hx-target="#p1s1"',
-    'hx-swap="afterend"',
-    'hx-indicator="#ind-p1s1l1"',
-    'data-drop-term="Skybow"',
-    'data-drop-para="1"',
-    'data-drop-sent="1"',
-    'data-drop-link="1"',
-    'data-drop-mode="sentence"',
-    'data-astro-prefetch="false"',
-    'data-astro-reload',
-    "handleToggle(event,'p1s1l1-exp')",
-  ]) {
-    assert.ok(page.includes(fragment), `missing from the built page: ${fragment}`);
-  }
-});
-
-// Paragraph mode is the one that goes above rather than after: its anchor is the whole
-// paragraph, and the expansion belongs over the paragraph it interrupts rather than
-// below it. Chapter 1 has both modes on the home page, which is why this can read them
-// apart — p1s1l1 above is sentence mode and swaps after its sentence anchor.
-test('a paragraph drop targets its paragraph and swaps in above it', { skip }, () => {
-  const page = html();
-
-  assert.ok(page.includes('data-drop-mode="paragraph"'), 'no paragraph-mode drop on the page');
-  assert.ok(page.includes('hx-target="#p4"'), 'the paragraph drop does not target its paragraph');
-  assert.ok(
-    page.includes('hx-swap="beforebegin"'),
-    'the paragraph drop does not swap in above the paragraph',
+  // Links
+  assert.match(
+    page,
+    /<a href="#dropnote-skybow" class="drop-link"[^>]*data-dropnote-id="dropnote-skybow"/,
   );
+  assert.match(
+    page,
+    /<a href="#dropnote-skybow-horizon" class="drop-link"[^>]*data-dropnote-id="dropnote-skybow-horizon"/,
+  );
+
+  // In-page templates
+  assert.ok(page.includes('id="tmpl-dropnote-skybow"'));
+  assert.ok(page.includes('The Skybow is the ring around the planet of the Archelux'));
+  assert.ok(page.includes('id="tmpl-dropnote-skybow-horizon"'));
+  assert.ok(page.includes('data-drop-reveal="fade"'));
+  assert.ok(page.includes('class="expansion-collapse"'));
+
+  // No footnote section or superscripts
+  assert.ok(!page.includes('data-footnotes'));
+  assert.ok(!page.includes('data-footnote-ref'));
 });
 
-// htmx fires htmx:afterSwap on the SWAP TARGET, which for sentence and paragraph
-// modes is a sibling of the link — so an hx-on attribute on the link would never
-// fire and the reveal would silently not run. The hook is a delegated document
-// listener instead, and this pins that the per-link form is absent.
-test('the link carries no per-link reveal hook', { skip }, () => {
-  assert.ok(!html().includes('hx-on:'), 'hx-on cannot reach the swap target');
-});
-
-test('htmx is bundled rather than pulled from a CDN', { skip }, () => {
+test('no htmx CDN or script is loaded', { skip }, () => {
   assert.ok(!html().includes('unpkg.com'), 'htmx must not come from a CDN');
-  assert.ok(!/<script[^>]+src="https?:\/\//.test(html()), 'no external script tags');
-
-  const bundled = walk(join(DIST, '_astro'))
-    .filter((file) => file.endsWith('.js'))
-    .some((file) => readFileSync(file, 'utf8').includes('htmx:afterSwap'));
-
-  assert.ok(bundled, 'htmx does not appear in any built script');
+  assert.ok(!html().includes('htmx'), 'htmx must not appear in html');
 });
 
 test('the home page loads its own module script', { skip }, () => {
   assert.match(html(), /<script[^>]+type="module"[^>]+src="\/_astro\//);
-});
-
-test('no link carries hx-vals', { skip }, () => {
-  assert.ok(!html().includes('hx-vals'));
 });
 
 // The word is wrapped in the link and followed by the indicator span, so what must
@@ -288,63 +253,12 @@ test('every page carries the goatcounter analytics script before </body>', { ski
   }
 });
 
-// ── the fragment ─────────────────────────────────────────────────────────────
-
-test('the fragment is served with the wrapper the mode calls for', { skip }, () => {
-  const fragment = readFileSync(FRAGMENT, 'utf8');
-
-  assert.ok(fragment.includes('<span id="p1s1l1-exp" class="expansion-sentence">'));
-  assert.ok(fragment.includes('The Skybow is the ring around the planet of the Archelux'));
-});
-
-test('the fragment carries no document furniture', { skip }, () => {
-  for (const file of walk(join(DIST, 'drops'))) {
-    const fragment = readFileSync(file, 'utf8').toLowerCase();
-
-    for (const forbidden of ['<!doctype', '<html', '<head', '<style', '<script', '<body']) {
-      assert.ok(!fragment.includes(forbidden), `${relative(DIST, file)} contains ${forbidden}`);
-    }
-  }
-});
-
 // ── integrity ────────────────────────────────────────────────────────────────
 
 test('a DOM id never contains the chapter namespace', { skip }, () => {
   for (const file of walk(DIST).filter((f) => f.endsWith('.html'))) {
     for (const [, value] of readFileSync(file, 'utf8').matchAll(/\sid="([^"]*)"/g)) {
       assert.ok(!value.includes('/'), `${relative(DIST, file)} has id="${value}"`);
-    }
-  }
-});
-
-test('every emitted fragment has a link, and every link has a fragment', { skip }, () => {
-  const emitted = new Set(
-    walk(join(DIST, 'drops'))
-      .filter((file) => file.endsWith('.html'))
-      .map((file) => `/${relative(DIST, file)}`),
-  );
-
-  const linked = new Set(
-    renderedPages()
-      .flatMap((file) => [...readFileSync(file, 'utf8').matchAll(/href="(\/drops\/[^"]*)"/g)])
-      .map(([, href]) => href),
-  );
-
-  assert.deepEqual([...emitted].sort(), [...linked].sort());
-});
-
-// Review Focus 4: a sentence- or paragraph-mode drop whose anchor does not exist
-// renders a fragment that nothing swaps in, and no error anywhere. This is the
-// assertion that catches it.
-test('every swap target in a page exists in that page', { skip }, () => {
-  for (const file of renderedPages()) {
-    const page = readFileSync(file, 'utf8');
-
-    for (const [, target] of page.matchAll(/hx-target="#([^"]+)"/g)) {
-      assert.ok(
-        page.includes(`id="${target}"`),
-        `${relative(DIST, file)} swaps into #${target}, which does not exist there`,
-      );
     }
   }
 });
