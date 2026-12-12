@@ -11,6 +11,8 @@ import {
   ROUNDS,
   gridHeight,
   gridWidth,
+  isRunning,
+  nextTarget,
   randomGrid,
   step,
   totalMs,
@@ -127,4 +129,31 @@ test('the run lasts one fade per round, and then stops', () => {
 test('the two cell colours are the ones the reader chose', () => {
   assert.equal(DEAD, '#C3B29D');
   assert.equal(ALIVE, '#6F665A');
+});
+
+// ── what a click buys ────────────────────────────────────────────────────────
+
+// A grid at rest takes on one more run's worth of generations — the same ROUNDS
+// the opening run used, added to where it stopped rather than a reset to it.
+// Continuing is the whole point: the reader wants to see what the pattern does
+// next, not watch the same seed again.
+test('a click on a grid at rest buys one more run, from where it stopped', () => {
+  assert.equal(nextTarget(ROUNDS, ROUNDS), ROUNDS * 2);
+  assert.equal(nextTarget(ROUNDS * 2, ROUNDS * 2), ROUNDS * 3);
+  assert.equal(nextTarget(7, 7), 7 + ROUNDS);
+});
+
+// A click that lands mid-run is not queued. If it were, a reader drumming on the
+// grid would come back to a run far longer than the 15 they asked for.
+test('a click mid-run is ignored rather than queued', () => {
+  assert.equal(nextTarget(0, ROUNDS), ROUNDS);
+  assert.equal(nextTarget(ROUNDS - 1, ROUNDS), ROUNDS);
+  assert.equal(nextTarget(3, ROUNDS * 3), ROUNDS * 3);
+});
+
+test('a run is in flight until its generation reaches its target', () => {
+  assert.equal(isRunning(0, ROUNDS), true);
+  assert.equal(isRunning(ROUNDS - 1, ROUNDS), true);
+  assert.equal(isRunning(ROUNDS, ROUNDS), false);
+  assert.equal(isRunning(ROUNDS + 1, ROUNDS), false);
 });

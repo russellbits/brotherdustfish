@@ -47,6 +47,24 @@ export const gridHeight = (): number => ROWS * CELL + (ROWS - 1) * GAP;
 export const totalMs = (): number => ROUNDS * FADE_MS;
 
 /**
+ * Whether a grid still has generations to go: it is running while its generation
+ * count is short of the target it is running toward. The seed is generation 0, so a
+ * fresh grid with a target of ROUNDS has exactly ROUNDS rounds ahead of it.
+ */
+export function isRunning(generation: number, target: number): boolean {
+    return generation < target;
+}
+
+/**
+ * What a click on a grid buys. A grid at rest takes on one more run's worth of
+ * generations, from wherever it stopped; a grid already running is left alone,
+ * because a click is not queued — the reader waits for the run in flight.
+ */
+export function nextTarget(generation: number, target: number): number {
+    return isRunning(generation, target) ? target : target + ROUNDS;
+}
+
+/**
  * A fresh grid, alive wherever `random()` falls under the density. Randomness is a
  * parameter so a test can pin it; the page passes nothing and gets `Math.random`.
  */
