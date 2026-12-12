@@ -6,9 +6,16 @@
 // Include once per page that renders chapter content: ChapterView renders it after
 // the article, and the script finds the breaks itself.
 //
+// Each ornament runs ROUNDS generations on load and then rests. A click on a resting
+// grid buys it another run, continuing from the generation it stopped on; while a run
+// is in flight the grid ignores clicks. The cursor is the whole affordance — `pointer`
+// at rest, `wait` in flight — and it is the script that decides whether a grid gets
+// one at all, so a reduced-motion reader gets one static generation and no clicks.
+//
 // Cell size, grid, rounds, fade and both colours all come from src/lib/life.ts, and
 // the stylesheet reads them back as custom properties, so there is one owner for
-// each number. The rules themselves are pinned by test/life.test.ts.
+// each number. The rules and the click policy are pinned by test/life.test.ts; the
+// two cursor rules by test/build.test.ts.
 ---
 
 <script>
