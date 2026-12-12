@@ -89,8 +89,14 @@ export function collapseExpansion(element: Element, link: Element, done?: () => 
     const finish = () => {
         if (finished) return;
         finished = true;
+
+        // A fragment the reader reopened has already left the document, and the
+        // fragment that replaced it owns the link's state now. Setting the attribute
+        // here would tell the reader their dropnote is closed while it sits open on
+        // the screen in front of them.
+        const stillShown = element.isConnected;
         element.remove();
-        link.setAttribute('aria-expanded', 'false');
+        if (stillShown) link.setAttribute('aria-expanded', 'false');
         done?.();
     };
 
@@ -111,8 +117,16 @@ export function handleToggle(event: Event, expansionId: string): void {
 
     const existing = document.getElementById(expansionId);
     if (existing) {
-        collapseExpansion(existing, link);
-        return;
+        // A fragment already collapsing means the reader has asked about this dropnote
+        // twice inside one collapse animation, and the second ask is to open it again.
+        // Finish the removal here and fall through to build a fresh one; starting a
+        // second collapse would swallow the click and leave the dropnote closed.
+        if (!existing.classList.contains('collapsing')) {
+            collapseExpansion(existing, link);
+            return;
+        }
+
+        existing.remove();
     }
 
     const dropnoteId = link.getAttribute('data-dropnote-id') || expansionId.replace(/-exp$/, '');
