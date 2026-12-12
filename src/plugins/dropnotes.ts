@@ -43,20 +43,6 @@ function findNode(node: AstNode, predicate: (node: AstNode) => boolean): AstNode
     return null;
 }
 
-function collapseButton(): AstNode {
-    return {
-        type: 'element',
-        tagName: 'button',
-        properties: {
-            type: 'button',
-            className: ['expansion-collapse'],
-            dataCollapse: '',
-            ariaLabel: 'Close dropnote',
-        },
-        children: [{ type: 'text', value: '✕' }],
-    };
-}
-
 function cleanChildren(nodes: AstNode[]): AstNode[] {
     return nodes
         .map((node) => {
@@ -135,35 +121,43 @@ export function dropnotes() {
                             const title = (img.properties?.title as string) ?? '';
                             const captionText = title || alt;
 
-                            const figcaptionChildren: AstNode[] = [];
-                            if (captionText) {
-                                figcaptionChildren.push({
+                            const captionChildren: AstNode[] = captionText
+                                ? [
+                                      {
+                                          type: 'element',
+                                          tagName: 'span',
+                                          properties: {},
+                                          children: [{ type: 'text', value: captionText }],
+                                      },
+                                  ]
+                                : [];
+
+                            const figureChildren: AstNode[] = [
+                                {
                                     type: 'element',
-                                    tagName: 'span',
+                                    tagName: 'img',
+                                    properties: { src, alt },
+                                    children: [],
+                                },
+                            ];
+
+                            // The caption is the whole of the figcaption now that the
+                            // `✕` that used to follow it is gone, so a figure with no
+                            // caption text gets no figcaption rather than an empty one.
+                            if (captionChildren.length > 0) {
+                                figureChildren.push({
+                                    type: 'element',
+                                    tagName: 'figcaption',
                                     properties: {},
-                                    children: [{ type: 'text', value: captionText }],
+                                    children: captionChildren,
                                 });
                             }
-                            figcaptionChildren.push(collapseButton());
 
                             const figureNode: AstNode = {
                                 type: 'element',
                                 tagName: 'figure',
                                 properties: {},
-                                children: [
-                                    {
-                                        type: 'element',
-                                        tagName: 'img',
-                                        properties: { src, alt },
-                                        children: [],
-                                    },
-                                    {
-                                        type: 'element',
-                                        tagName: 'figcaption',
-                                        properties: {},
-                                        children: figcaptionChildren,
-                                    },
-                                ],
+                                children: figureChildren,
                             };
                             templateChildren = [figureNode];
                         } else {
@@ -227,6 +221,9 @@ export function dropnotes() {
 
                 ctx.setProperty(link, 'className', existingClasses);
                 ctx.setProperty(link, 'dataDropnoteId', id);
+                // The link is the control for its own dropnote, so the state lives on
+                // it and nowhere else. Flipped by `handleToggle` and `collapseExpansion`.
+                ctx.setProperty(link, 'ariaExpanded', 'false');
                 ctx.setProperty(link, 'onclick', `handleToggle(event, "${id}-exp")`);
             }
         },

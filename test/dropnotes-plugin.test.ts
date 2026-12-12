@@ -46,6 +46,9 @@ Able stood beneath the [Skybow](#dropnote-skybow).
   // Link is transformed
   assert.ok(result.code.includes('class: "drop-link"'));
   assert.ok(result.code.includes('"data-dropnote-id": "dropnote-skybow"'));
+  // The link is the control, and it declares its own state from the build, so the
+  // disclosure relationship is in the markup rather than only in the script.
+  assert.ok(result.code.includes('"aria-expanded": "false"'));
   assert.ok(result.code.includes('handleToggle(event,'));
   assert.ok(result.code.includes('dropnote-skybow-exp'));
 
@@ -82,7 +85,7 @@ Able stood beneath the [Skybow](#dropnote-missing).
   );
 });
 
-test('dropnotes plugin handles image dropnotes with figure and collapse button', async () => {
+test('dropnotes plugin handles image dropnotes with a figure and its caption', async () => {
   const processor = satteri({
     hastPlugins: [dropnotes()],
   });
@@ -98,8 +101,33 @@ Able looked at [the horizon](#dropnote-horizon).
   const processed = preprocessDropnotes(raw);
   const result = await mdx.process(processed, '/content/chapters/01-meet-able/chapter.mdx', {});
 
-  // Image dropnote has fade reveal and collapse button
+  // Image dropnote has fade reveal and a caption, and no collapse control: the link
+  // that opens it is what closes it.
   assert.ok(result.code.includes('"data-drop-reveal": "fade"'));
-  assert.ok(result.code.includes('data-collapse'));
-  assert.ok(result.code.includes('expansion-collapse'));
+  assert.ok(result.code.includes('The Skybow title'));
+  assert.ok(!result.code.includes('expansion-collapse'));
+  assert.ok(!result.code.includes('data-collapse'));
+});
+
+// The `✕` was the only reason a figcaption was unconditional. Without it, an image
+// with no title and no alt would get an empty caption element — a blank line under
+// the picture.
+test('dropnotes plugin gives an uncaptioned image dropnote no figcaption', async () => {
+  const processor = satteri({
+    hastPlugins: [dropnotes()],
+  });
+
+  const mdx = await processor.createMdxRenderer({}, {}, {});
+
+  const raw = `
+Able looked at [the horizon](#dropnote-horizon).
+
+[^dropnote-horizon]: ![](/images/skybow.jpg)
+`;
+
+  const processed = preprocessDropnotes(raw);
+  const result = await mdx.process(processed, '/content/chapters/01-meet-able/chapter.mdx', {});
+
+  assert.ok(result.code.includes('id: "tmpl-dropnote-horizon"'));
+  assert.ok(!result.code.includes('figcaption'));
 });

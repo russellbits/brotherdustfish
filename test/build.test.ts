@@ -70,7 +70,19 @@ test("the home page carries chapter 1's dropnote links and in-page templates", {
   assert.ok(page.includes('id="tmpl-dropnote-skybow"'));
   assert.ok(page.includes('id="tmpl-dropnote-skybow-horizon"'));
   assert.ok(page.includes('data-drop-reveal="fade"'));
-  assert.ok(page.includes('class="expansion-collapse"'));
+
+  // The link is the only control, and it says so: it declares itself closed, and
+  // nothing in the page carries the collapse button that used to close an image
+  // dropnote. The link is pulled out whole rather than matched in place, because the
+  // order Astro writes the attributes in is not ours to pin.
+  const horizonLink =
+    page.match(/<a [^>]*data-dropnote-id="dropnote-skybow-horizon"[^>]*>/)?.[0] ?? '';
+  assert.ok(horizonLink, 'the skybow-horizon link is not in the page');
+  assert.ok(
+    horizonLink.includes('aria-expanded="false"'),
+    `the link does not declare its state: ${horizonLink}`,
+  );
+  assert.ok(!page.includes('expansion-collapse'), 'the collapse button is still in the page');
 
   // The skybow dropnote's body, checked as a body rather than as a sentence. It was
   // pinned to a line of the author's prose — "The Skybow is the ring around the
