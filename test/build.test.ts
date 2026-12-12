@@ -508,7 +508,9 @@ test('the life ornament’s cursor tracks whether a run is in flight', { skip },
 test('the drop link’s underline says whether its dropnote is open', { skip }, () => {
   const css = stylesheet();
 
-  assert.match(css, /\.drop-link[^{]*\{[^}]*text-decoration:underline/);
+  // `\.drop-link` immediately before the brace, so the open rule below cannot satisfy
+  // this one: an earlier `[^{]*` would happily swallow `[aria-expanded=true]`.
+  assert.match(css, /\.drop-link\s*\{[^}]*text-decoration:underline/);
   assert.match(
     css,
     /\.drop-link\[aria-expanded=["']?true["']?\][^{]*\{[^}]*text-decoration-style:dotted/,

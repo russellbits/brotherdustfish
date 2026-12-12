@@ -25,9 +25,11 @@ control and gives it a visible open state.
   change. They are one thing seen and heard two ways.
 
 ## Constraints
-- `test/drops-client.test.ts` fixes the rule in its header: DOM behaviour is verified in
-  the browser, because `node:test` has no DOM here and the project takes no new
-  dependencies. Only pure logic is unit-tested. The toggle stays browser-verified.
+- `src/scripts/drops-client.ts` fixes the rule in its header: DOM behaviour is verified
+  in the browser, because `node:test` has no DOM here and the project takes no new
+  dependencies. (It lived in `test/drops-client.test.ts` when this was written; that
+  file held tests for two HTMX-era helpers nothing called, and it went with them, so
+  the rule moved to the module it is about.) The toggle stays browser-verified.
 - `src/plugins/dropnotes.ts` builds the link and already sets `data-dropnote-id` and an
   `onclick`. The expansion's id is deterministic — `<dropnoteId>-exp` — so the build
   knows it.
@@ -83,7 +85,8 @@ readers largely ignore it anyway. `aria-expanded` is the part that carries the s
 - `test/dropnotes-plugin.test.ts`: the assertions that the plugin emits `data-collapse`
   and `expansion-collapse` become assertions that it emits the link's `aria-expanded`
   and no button — plus one that an image with no title or alt gets no empty figcaption.
-- `test/drops-client.test.ts` gains nothing, for the reason in Constraints.
+- `test/drops-client.test.ts` gains nothing, for the reason in Constraints — and no
+  longer exists, since dropping the two dead helpers left it with no tests at all.
 
 ## What's Left to the Builder
 - Whether the collapse fallback timer and `.collapsing` need anything beyond what they
