@@ -79,7 +79,7 @@ export function revealWordByWord(element: Element): void {
 
 /**
  * Collapse is a DOM-only operation: mark the fragment as collapsing, remove it when
- * the animation ends, and re-enable the link.
+ * the animation ends, and put the link back to declaring itself closed.
  */
 export function collapseExpansion(element: Element, link: Element, done?: () => void): void {
     element.classList.add('collapsing');
@@ -90,7 +90,7 @@ export function collapseExpansion(element: Element, link: Element, done?: () => 
         if (finished) return;
         finished = true;
         element.remove();
-        link.classList.remove('expanded');
+        link.setAttribute('aria-expanded', 'false');
         done?.();
     };
 
@@ -144,7 +144,11 @@ export function handleToggle(event: Event, expansionId: string): void {
     }
 
     paragraph.parentNode.insertBefore(expansion, paragraph);
-    link.classList.add('expanded');
+
+    // The link's own state, and the only place the open/closed fact lives. The
+    // stylesheet reads it for the dotted underline, so the reader's eye and a
+    // screen reader are told the same thing by the same attribute.
+    link.setAttribute('aria-expanded', 'true');
 
     if (revealMode === 'fade') {
         expansion.classList.add('expansion-fade');
@@ -153,26 +157,9 @@ export function handleToggle(event: Event, expansionId: string): void {
     }
 }
 
-/**
- * The in-content collapse control for image dropnotes.
- */
-export function handleCollapseControl(event: Event): void {
-    const origin = event.target;
-    if (!(origin instanceof Element)) return;
-
-    const control = origin.closest('[data-collapse]');
-    if (!control) return;
-
-    const expansion = control.closest('[id$="-exp"]');
-    if (!expansion) return;
-
-    event.preventDefault();
-    const dropnoteId = expansion.id.replace(/-exp$/, '');
-    const link = document.querySelector(`[data-dropnote-id="${dropnoteId}"], a[href="#${dropnoteId}"]`);
-    collapseExpansion(expansion, link ?? document.createElement('span'));
-}
-
 if (typeof document !== 'undefined') {
-    document.addEventListener('click', handleCollapseControl);
+    // The link's `onclick` names `handleToggle`, so it stays on `window`. There is no
+    // delegated listener any more: the `✕` it existed for is gone, and the link is the
+    // only control.
     Object.assign(window, { handleToggle });
 }
