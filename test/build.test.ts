@@ -501,6 +501,24 @@ test('the life ornament’s cursor tracks whether a run is in flight', { skip },
   );
 });
 
+// The dotted underline is the visible half of the link's `aria-expanded`: one fact,
+// told to the eye and to a screen reader by the same attribute. The closed state is
+// spelled too, so the pair reads as a pair and a future global
+// `a { text-decoration: none }` cannot quietly take the underline away.
+test('the drop link’s underline says whether its dropnote is open', { skip }, () => {
+  const css = stylesheet();
+
+  assert.match(css, /\.drop-link[^{]*\{[^}]*text-decoration:underline/);
+  assert.match(
+    css,
+    /\.drop-link\[aria-expanded=["']?true["']?\][^{]*\{[^}]*text-decoration-style:dotted/,
+  );
+  assert.ok(
+    !css.includes('.expansion-collapse'),
+    'the collapse control rule is still in the stylesheet',
+  );
+});
+
 // The design system has a `:where([class*="theme-"])` rule that sets the page's own
 // background and foreground on *every* element whose class contains "theme-" — the
 // switch's two glyphs included. Unanswered, each glyph paints itself a square of page
