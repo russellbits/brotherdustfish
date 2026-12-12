@@ -5,45 +5,18 @@
 // clones the template and inserts it immediately before the link's enclosing paragraph.
 //
 // Zero network requests, zero HTMX.
+//
+// Everything here touches the DOM, so none of it is unit-tested: node:test has no DOM
+// and the project takes no new dependencies, which leaves the browser as the place
+// this module is verified. It used to hold two pure helpers, `shouldFade` and
+// `insertedNear`, and they were the only unit-testable thing in it — both left over
+// from the HTMX era and called by nothing, so both went.
 
 const WORD_DELAY_MS = 60;
 
 /** Slightly longer than the collapse animation, so the fallback only ever fires if
  * no animation did — see the note in collapseExpansion. */
 const COLLAPSE_FALLBACK_MS = 400;
-
-/** The least an element must offer for this module's decisions. Structural, so it is testable without a DOM. */
-export interface RevealElement {
-    id: string;
-    getAttribute(name: string): string | null;
-    classList?: { add(token: string): void };
-}
-
-/**
- * Whether a dropnote asked to fade rather than be revealed word by word.
- * Travels here as `data-drop-reveal="fade"` on the template/wrapper.
- */
-export function shouldFade(element: { getAttribute(name: string): string | null }): boolean {
-    return element.getAttribute('data-drop-reveal') === 'fade';
-}
-
-/**
- * Finds an expansion sibling beside a target.
- */
-export function insertedNear(target: {
-    nextElementSibling: unknown;
-    previousElementSibling: unknown;
-}): RevealElement | null {
-    for (const side of [target.nextElementSibling, target.previousElementSibling]) {
-        const candidate = side as RevealElement | null | undefined;
-
-        if (candidate && typeof candidate.id === 'string' && candidate.id.endsWith('-exp')) {
-            return candidate;
-        }
-    }
-
-    return null;
-}
 
 function wrapTextNodes(node: Node, counter: { index: number }): void {
     if (node.nodeType === Node.TEXT_NODE) {
@@ -79,7 +52,7 @@ export function revealWordByWord(element: Element): void {
 
 /**
  * Collapse is a DOM-only operation: mark the fragment as collapsing, remove it when
- * the animation ends, and re-enable the link.
+ * the animation ends, and put the link back to declaring itself closed.
  */
 export function collapseExpansion(element: Element, link: Element, done?: () => void): void {
     element.classList.add('collapsing');
@@ -89,8 +62,14 @@ export function collapseExpansion(element: Element, link: Element, done?: () => 
     const finish = () => {
         if (finished) return;
         finished = true;
+
+        // A fragment the reader reopened has already left the document, and the
+        // fragment that replaced it owns the link's state now. Setting the attribute
+        // here would tell the reader their dropnote is closed while it sits open on
+        // the screen in front of them.
+        const stillShown = element.isConnected;
         element.remove();
-        link.classList.remove('expanded');
+        if (stillShown) link.setAttribute('aria-expanded', 'false');
         done?.();
     };
 
@@ -109,8 +88,12 @@ export function handleToggle(event: Event, expansionId: string): void {
     const link = event.currentTarget;
     if (!(link instanceof Element)) return;
 
+    // A fragment already collapsing means the reader has asked about this dropnote
+    // twice inside one collapse animation, and the second ask is to open it again.
+    // It is taken away below and a fresh one built, rather than collapsed a second
+    // time, which would swallow the click and leave the dropnote closed.
     const existing = document.getElementById(expansionId);
-    if (existing) {
+    if (existing && !existing.classList.contains('collapsing')) {
         collapseExpansion(existing, link);
         return;
     }
@@ -143,8 +126,17 @@ export function handleToggle(event: Event, expansionId: string): void {
         }
     }
 
+    // After the guards, not before them: a page that cannot be opened this way leaves
+    // the collapsing fragment alone rather than taking it away and leaving the link
+    // declaring itself open over nothing.
+    existing?.remove();
+
     paragraph.parentNode.insertBefore(expansion, paragraph);
-    link.classList.add('expanded');
+
+    // The link's own state, and the only place the open/closed fact lives. The
+    // stylesheet reads it for the dotted underline, so the reader's eye and a
+    // screen reader are told the same thing by the same attribute.
+    link.setAttribute('aria-expanded', 'true');
 
     if (revealMode === 'fade') {
         expansion.classList.add('expansion-fade');
@@ -153,26 +145,9 @@ export function handleToggle(event: Event, expansionId: string): void {
     }
 }
 
-/**
- * The in-content collapse control for image dropnotes.
- */
-export function handleCollapseControl(event: Event): void {
-    const origin = event.target;
-    if (!(origin instanceof Element)) return;
-
-    const control = origin.closest('[data-collapse]');
-    if (!control) return;
-
-    const expansion = control.closest('[id$="-exp"]');
-    if (!expansion) return;
-
-    event.preventDefault();
-    const dropnoteId = expansion.id.replace(/-exp$/, '');
-    const link = document.querySelector(`[data-dropnote-id="${dropnoteId}"], a[href="#${dropnoteId}"]`);
-    collapseExpansion(expansion, link ?? document.createElement('span'));
-}
-
 if (typeof document !== 'undefined') {
-    document.addEventListener('click', handleCollapseControl);
+    // The link's `onclick` names `handleToggle`, so it stays on `window`. There is no
+    // delegated listener any more: the `✕` it existed for is gone, and the link is the
+    // only control.
     Object.assign(window, { handleToggle });
 }

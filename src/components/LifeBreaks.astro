@@ -6,9 +6,16 @@
 // Include once per page that renders chapter content: ChapterView renders it after
 // the article, and the script finds the breaks itself.
 //
+// Each ornament runs ROUNDS generations on load and then rests. A click on a resting
+// grid buys it another run, continuing from the generation it stopped on; while a run
+// is in flight the grid ignores clicks. The cursor is the whole affordance — `pointer`
+// at rest, `wait` in flight — and it is the script that decides whether a grid gets
+// one at all, so a reduced-motion reader gets one static generation and no clicks.
+//
 // Cell size, grid, rounds, fade and both colours all come from src/lib/life.ts, and
 // the stylesheet reads them back as custom properties, so there is one owner for
-// each number. The rules themselves are pinned by test/life.test.ts.
+// each number. The rules and the click policy are pinned by test/life.test.ts; the
+// two cursor rules by test/build.test.ts.
 ---
 
 <script>
@@ -21,6 +28,8 @@
         GAP,
         ROWS,
         ROUNDS,
+        isRunning,
+        nextTarget,
         randomGrid,
         step,
     } from '../lib/life';
@@ -39,6 +48,8 @@
         readonly cells: HTMLElement[] = [];
         grid: Uint8Array;
         generation = 0;
+        /** Generations this grid is running toward. A click raises it by one run. */
+        target = ROUNDS;
 
         constructor() {
             this.element = document.createElement('div');
@@ -68,9 +79,14 @@
             }
         }
 
-        /** One round, or nothing at all once the run is over. */
+        /** Whether this grid still has generations to go. */
+        get running(): boolean {
+            return isRunning(this.generation, this.target);
+        }
+
+        /** One round, or nothing at all while this grid is at rest. */
         advance(): void {
-            if (this.generation >= ROUNDS) return;
+            if (!this.running) return;
 
             this.grid = step(this.grid, COLS, ROWS);
             this.generation++;
@@ -78,14 +94,17 @@
             for (let i = 0; i < this.cells.length; i++) {
                 this.cells[i].classList.toggle('is-alive', this.grid[i] === 1);
             }
+
+            // The cursor follows the run, so the grid is marked on the round that
+            // starts it and unmarked on the round that finishes it.
+            this.element.classList.toggle('is-running', this.running);
         }
     }
 
     const ornaments = new Map<HTMLElement, Ornament>();
     let ticker: number | null = null;
 
-    const finished = () =>
-        [...ornaments.values()].every((ornament) => ornament.generation >= ROUNDS);
+    const idle = () => [...ornaments.values()].every((ornament) => !ornament.running);
 
     function stop(): void {
         if (ticker === null) return;
@@ -96,10 +115,33 @@
     function tick(): void {
         ornaments.forEach((ornament) => ornament.advance());
 
-        // Every ornament runs the same number of rounds and they all start together,
-        // so one that is finished finishes them all: the run ends here rather than on
-        // a timer of its own.
-        if (finished()) stop();
+        // Every grid ticks on the one cadence, so the run is over when the last grid
+        // is at rest — not when the first one is, which was true only while they all
+        // ran the same ROUNDS and started together.
+        if (idle()) stop();
+    }
+
+    /** Starts the one cadence, if there is anything left to run and it is not going. */
+    function startTicking(): void {
+        if (ticker !== null || idle()) return;
+        ticker = window.setInterval(tick, FADE_MS);
+    }
+
+    /**
+     * What a click on a grid buys. A click that lands mid-run is not queued — the
+     * reader waits for the run in flight — so a grid that is already running is left
+     * where it is.
+     */
+    function play(ornament: Ornament): void {
+        if (ornament.running) return;
+
+        ornament.target = nextTarget(ornament.generation, ornament.target);
+
+        // The clicked grid moves now rather than waiting for the next shared tick,
+        // which is what makes the click feel answered. The other grids keep their
+        // cadence; this is the only place a grid advances off it.
+        ornament.advance();
+        startTicking();
     }
 
     function teardown(): void {
@@ -123,11 +165,20 @@
         stop();
         if (reduceMotion.matches || ornaments.size === 0) return;
 
+        // Marking a grid playable and listening for clicks happen here, together, and
+        // only once motion is allowed: a reduced-motion grid is never marked and never
+        // listened to, so it cannot start a run it has no fade to show.
+        ornaments.forEach((ornament) => {
+            ornament.element.classList.add('is-playable');
+            ornament.element.addEventListener('click', () => play(ornament));
+        });
+
         // The first round starts now, so the run is exactly ROUNDS fades: the seed is
-        // what the first fade moves away from. Ticks at 0, 1s, … ROUNDS-1 s put the
-        // last fade's end at ROUNDS * FADE_MS.
+        // what the first fade moves away from. Ticks one FADE_MS apart from 0 put the
+        // last fade's end at ROUNDS * FADE_MS. Spelled that way rather than as a
+        // number of seconds, which is how this line went stale when FADE_MS moved.
         tick();
-        if (!finished()) ticker = window.setInterval(tick, FADE_MS);
+        startTicking();
     }
 
     function injectBreaks(): void {
@@ -176,6 +227,21 @@
         // would sit at the left edge of a full-width block instead of centred.
         width: max-content;
         margin: 2.5rem auto;
+    }
+
+    // The cursor is the whole affordance. `pointer` invites a click while the grid
+    // is at rest, `wait` says the rounds are running. A grid that is not playable —
+    // the reduced-motion case — carries neither class and keeps the default cursor,
+    // so the ornament never promises a run it cannot show.
+    .life-break.is-playable {
+        cursor: pointer;
+        // The grid is a tap target on mobile, where the default highlight would
+        // flash a grey box across the cells.
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .life-break.is-playable.is-running {
+        cursor: wait;
     }
 
     .life-cell {

@@ -52,6 +52,16 @@ $drops-font: Georgia, 'Times New Roman', serif;
 .drop-link {
     font-size: inherit;
     color: #1b3b1b;
+    // The closed half of the state pair below. Spelled out rather than left to the
+    // browser's default underline, so the two states read as one rule about one thing.
+    text-decoration: underline;
+}
+
+// The link's own `aria-expanded`, which is the only thing that knows. Keying the
+// underline off it rather than off a class means the underline cannot say "open"
+// while a screen reader is told "closed".
+.drop-link[aria-expanded='true'] {
+    text-decoration-style: dotted;
 }
 
 // ── the fragments ────────────────────────────────────────────────────────────
@@ -204,31 +214,6 @@ $drops-font: Georgia, 'Times New Roman', serif;
     }
 }
 
-// The collapse control, at the end of a figure's caption.
-.expansion-collapse {
-    appearance: none;
-    border: 0;
-    background: none;
-    color: var(--expansion-accent);
-    font: inherit;
-    line-height: 1;
-    // A 14px glyph is not a tap target.
-    padding: 9px;
-    margin-left: 0.35em;
-    cursor: pointer;
-    vertical-align: middle;
-    -webkit-tap-highlight-color: transparent;
-
-    &:hover {
-        color: var(--expansion-accent-light);
-    }
-
-    &:focus-visible {
-        outline: 2px solid var(--expansion-accent);
-        outline-offset: 2px;
-    }
-}
-
 .expansion-paragraph figure {
     margin: 0;
 }
@@ -262,30 +247,12 @@ $drops-font: Georgia, 'Times New Roman', serif;
     color: var(--expansion-text-muted);
 }
 
-// ── the indicator, and the two reveals ───────────────────────────────────────
+// ── the two reveals ──────────────────────────────────────────────────────────
 
-.htmx-indicator {
-    display: none;
-    font-size: 0.75em;
-    color: var(--expansion-accent);
-    margin-left: 0.3em;
-    vertical-align: middle;
-    animation: pulse 1s infinite;
-}
-
-.htmx-request .htmx-indicator {
-    display: inline;
-}
-
-@keyframes pulse {
-    0%,
-    100% {
-        opacity: 1;
-    }
-    50% {
-        opacity: 0.3;
-    }
-}
+// `.htmx-indicator` and `.htmx-request .htmx-indicator` stood here, along with the
+// `pulse` keyframes only they used. Nothing has emitted either class since htmx was
+// removed and the dropnotes became a client-side toggle, so the rules could only
+// ever have styled an element no code creates.
 
 .word {
     display: inline;
@@ -347,8 +314,7 @@ $drops-font: Georgia, 'Times New Roman', serif;
 
 @media (prefers-reduced-motion: reduce) {
     .expansion-fade,
-    .word,
-    .htmx-indicator {
+    .word {
         animation: none;
     }
 

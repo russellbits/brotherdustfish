@@ -18,10 +18,10 @@ export const CELL = 10;
 export const GAP = 2;
 
 /** Cells across. */
-export const COLS = 18;
+export const COLS = 12;
 
 /** Cells down. Greater than COLS, so the ornament is longer than it is wide. */
-export const ROWS = 6;
+export const ROWS = 5;
 
 /** Generations after the seed, after which it stops. */
 export const ROUNDS = 15;
@@ -30,7 +30,7 @@ export const ROUNDS = 15;
  * One fade, in milliseconds. A cell fades in or out — never both — so a round costs
  * exactly this and the whole run lasts ROUNDS * FADE_MS.
  */
-export const FADE_MS = 1000;
+export const FADE_MS = 500;
 
 /** How much of the grid starts alive. */
 export const SEED_DENSITY = 0.32;
@@ -45,6 +45,24 @@ export const gridHeight = (): number => ROWS * CELL + (ROWS - 1) * GAP;
 
 /** How long the whole run takes, which is one fade per round. */
 export const totalMs = (): number => ROUNDS * FADE_MS;
+
+/**
+ * Whether a grid still has generations to go: it is running while its generation
+ * count is short of the target it is running toward. The seed is generation 0, so a
+ * fresh grid with a target of ROUNDS has exactly ROUNDS rounds ahead of it.
+ */
+export function isRunning(generation: number, target: number): boolean {
+    return generation < target;
+}
+
+/**
+ * What a click on a grid buys. A grid at rest takes on one more run's worth of
+ * generations, from wherever it stopped; a grid already running is left alone,
+ * because a click is not queued — the reader waits for the run in flight.
+ */
+export function nextTarget(generation: number, target: number): number {
+    return isRunning(generation, target) ? target : target + ROUNDS;
+}
 
 /**
  * A fresh grid, alive wherever `random()` falls under the density. Randomness is a

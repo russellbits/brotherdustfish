@@ -68,10 +68,37 @@ test("the home page carries chapter 1's dropnote links and in-page templates", {
 
   // In-page templates
   assert.ok(page.includes('id="tmpl-dropnote-skybow"'));
-  assert.ok(page.includes('The Skybow is the ring around the planet of the Archelux'));
   assert.ok(page.includes('id="tmpl-dropnote-skybow-horizon"'));
   assert.ok(page.includes('data-drop-reveal="fade"'));
-  assert.ok(page.includes('class="expansion-collapse"'));
+
+  // The link is the only control, and it says so: it declares itself closed, and
+  // nothing in the page carries the collapse button that used to close an image
+  // dropnote. The link is pulled out whole rather than matched in place, because the
+  // order Astro writes the attributes in is not ours to pin.
+  const horizonLink =
+    page.match(/<a [^>]*data-dropnote-id="dropnote-skybow-horizon"[^>]*>/)?.[0] ?? '';
+  assert.ok(horizonLink, 'the skybow-horizon link is not in the page');
+  assert.ok(
+    horizonLink.includes('aria-expanded="false"'),
+    `the link does not declare its state: ${horizonLink}`,
+  );
+  assert.ok(!page.includes('expansion-collapse'), 'the collapse button is still in the page');
+
+  // The skybow dropnote's body, checked as a body rather than as a sentence. It was
+  // pinned to a line of the author's prose — "The Skybow is the ring around the
+  // planet of the Archelux" — so every revision of the dropnote turned this red for
+  // a reason that had nothing to do with the mechanism it is here to guard. What has
+  // to hold is that the template carries a paragraph at all: an empty one, or a
+  // plugin that emitted the ids and dropped the body, still satisfies every
+  // assertion above.
+  //
+  // Sliced between the two ids so the prose is the skybow dropnote's own; the closing
+  // quote is what keeps `tmpl-dropnote-skybow` from matching the `-horizon` id.
+  const skybow = page.slice(
+    page.indexOf('id="tmpl-dropnote-skybow"'),
+    page.indexOf('id="tmpl-dropnote-skybow-horizon"'),
+  );
+  assert.match(skybow, /<p>[\s\S]{120,}<\/p>/, 'the skybow template carries no body');
 
   // No footnote section or superscripts
   assert.ok(!page.includes('data-footnotes'));
@@ -314,14 +341,18 @@ const stylesheet = () => {
 test('every expansion class is present in the stylesheet', { skip }, () => {
   const css = stylesheet();
 
+  // Every class here is one something actually applies — the dropnotes plugin at
+  // build time, or `src/scripts/drops-client.ts` at runtime. The htmx-era pair,
+  // `.hx-link` and `.htmx-indicator`, are in neither: no plugin, no client script,
+  // and htmx itself was removed, so asserting they were in the stylesheet pinned
+  // CSS that nothing read — and would have gone on pinning it forever, since the
+  // rules sat in `_drops.scss` waiting for a class no code creates.
   for (const selector of [
-    '.hx-link',
     '.expansion-inline',
     '.expansion-sentence',
     '.expansion-paragraph',
     '.expansion-missing',
     '.expansion-fade',
-    '.htmx-indicator',
     '.word',
     '.collapsing',
     '[data-tooltip]',
@@ -336,7 +367,7 @@ test('every expansion class is present in the stylesheet', { skip }, () => {
 test('the expansion rules are global, not scoped to a component', { skip }, () => {
   const scoped = [
     ...stylesheet().matchAll(
-      /\.(expansion-[a-z]+|hx-link|htmx-indicator|word|collapsing)\[data-astro-cid-/g,
+      /\.(expansion-[a-z]+|word|collapsing)\[data-astro-cid-/g,
     ),
   ].map((match) => match[1]);
 
@@ -423,9 +454,15 @@ test('the contents tab is a trapezoid that travels off the foot of the screen', 
   // of the trapezoid unless this rule says otherwise.
   assert.match(css, /\.toc-tab[^{]*\{[^}]*border-radius:0/);
 
+  // The travel is a bare `translateY`, because the horizontal half of the centring
+  // lives on `.toc-tab-wrap`, which the tab sits inside. Both halves are asserted:
+  // the wrapper is what keeps the tab centred over the screen, and the tab is what
+  // travels — drop either and the tab slides off sideways, or never moves.
+  //
   // `100dvh` only, not the `100vh` fallback the source carries: the minifier drops it
   // for the configured browser targets, the same way it rewrites a colour it can.
-  assert.match(css, /\.toc-tab[^{]*\.is-open[^{]*\{[^}]*transform:translate\(-50%,100dvh\)/);
+  assert.match(css, /\.toc-tab-wrap[^{]*\{[^}]*transform:translate\(-50%\)/);
+  assert.match(css, /\.toc-tab[^{]*\.is-open[^{]*\{[^}]*transform:translateY\(100dvh\)/);
 });
 
 // The ornament's cells are built by the script, so they carry no scope attribute: a
@@ -446,6 +483,42 @@ test('the life ornament is styled globally, from the library’s own numbers', {
   assert.ok(css.includes('background-color:var(--life-alive)'));
 
   assert.ok(!/c3b29d|6f665a/i.test(css), 'the stylesheet hardcodes a cell colour');
+});
+
+// The cursor is the ornament's only affordance, and the script is what decides
+// whether a grid gets one: a reduced-motion grid is never marked playable, so the
+// rules must hang off that class rather than off `.life-break` itself — a bare
+// `.life-break { cursor: pointer }` would promise a click to a grid that can
+// never fade a round.
+test('the life ornament’s cursor tracks whether a run is in flight', { skip }, () => {
+  const css = stylesheet();
+
+  assert.match(css, /\.life-break\.is-playable[^{]*\{[^}]*cursor:pointer/);
+  assert.match(css, /\.life-break\.is-playable\.is-running[^{]*\{[^}]*cursor:wait/);
+  assert.ok(
+    !/\.life-break\.is-playable\[data-astro-cid-/.test(css),
+    'the cursor rules are scoped and can never match the injected cells',
+  );
+});
+
+// The dotted underline is the visible half of the link's `aria-expanded`: one fact,
+// told to the eye and to a screen reader by the same attribute. The closed state is
+// spelled too, so the pair reads as a pair and a future global
+// `a { text-decoration: none }` cannot quietly take the underline away.
+test('the drop link’s underline says whether its dropnote is open', { skip }, () => {
+  const css = stylesheet();
+
+  // `\.drop-link` immediately before the brace, so the open rule below cannot satisfy
+  // this one: an earlier `[^{]*` would happily swallow `[aria-expanded=true]`.
+  assert.match(css, /\.drop-link\s*\{[^}]*text-decoration:underline/);
+  assert.match(
+    css,
+    /\.drop-link\[aria-expanded=["']?true["']?\][^{]*\{[^}]*text-decoration-style:dotted/,
+  );
+  assert.ok(
+    !css.includes('.expansion-collapse'),
+    'the collapse control rule is still in the stylesheet',
+  );
 });
 
 // The design system has a `:where([class*="theme-"])` rule that sets the page's own
