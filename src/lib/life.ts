@@ -18,10 +18,10 @@ export const CELL = 10;
 export const GAP = 2;
 
 /** Cells across. */
-export const COLS = 18;
+export const COLS = 12;
 
 /** Cells down. Greater than COLS, so the ornament is longer than it is wide. */
-export const ROWS = 6;
+export const ROWS = 5;
 
 /** Generations after the seed, after which it stops. */
 export const ROUNDS = 15;
