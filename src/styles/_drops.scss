@@ -49,22 +49,9 @@ $drops-font: Georgia, 'Times New Roman', serif;
 
 // ── the link ─────────────────────────────────────────────────────────────────
 
-a.hx-link {
-    color: var(--expansion-accent);
-    text-decoration: underline;
-    text-decoration-style: solid;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 3px;
-    cursor: pointer;
-    transition: color 0.15s;
-}
-
-a.hx-link:hover {
-    color: var(--expansion-accent-light);
-}
-
-a.hx-link.expanded {
-    text-decoration-style: dotted;
+.drop-link {
+    font-size: inherit;
+    color: #1b3b1b;
 }
 
 // ── the fragments ────────────────────────────────────────────────────────────
@@ -95,9 +82,8 @@ a.hx-link.expanded {
 
 .expansion-paragraph {
     display: block;
-    margin-top: 1.2em;
     padding: 1em 1.2em;
-    background: var(--expansion-bg);
+    margin: 1.2em 0 1.2em 0;
     border-top: 1px solid var(--expansion-border);
     border-bottom: 1px solid var(--expansion-border);
     // The one wrapper that needs the reader's text-size step. It is inserted after the
@@ -114,7 +100,6 @@ a.hx-link.expanded {
 }
 
 .expansion-paragraph::before {
-    content: '↳ ';
     color: var(--expansion-accent);
 }
 
@@ -122,6 +107,7 @@ a.hx-link.expanded {
 // blocks in it. Keep the vertical rhythm tighter than the article's own paragraphs
 // and drop the trailing gap on the last block.
 .expansion-paragraph p {
+    font-style: italic;
     margin-bottom: 0.9em;
 }
 
@@ -164,7 +150,6 @@ a.hx-link.expanded {
     margin: 0.9em 0;
     padding-left: 0.9em;
     border-left: 2px solid var(--expansion-rule);
-    font-style: italic;
     color: var(--expansion-text);
 }
 

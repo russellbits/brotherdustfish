@@ -11,13 +11,15 @@ const chapters = orderedChapters(await getCollection('chapters'));
   in — the sidebar holds the download and purchase actions now — and the panel is the
   only way to the chapters, so the two live together and cannot drift apart.
 -->
-<button
-    type="button"
-    id="tocTab"
-    class="toc-tab"
-    aria-controls="tocPanel"
-    aria-expanded="false"
->Table of Contents</button>
+<div class="toc-tab-wrap">
+    <button
+        type="button"
+        id="tocTab"
+        class="toc-tab"
+        aria-controls="tocPanel"
+        aria-expanded="false"
+    >Table of Contents</button>
+</div>
 
 <div id="tocPanel" class="toc-panel">
     <nav class="toc-panel__inner" aria-label="Table of contents">
@@ -26,9 +28,6 @@ const chapters = orderedChapters(await getCollection('chapters'));
 </div>
 
 <script>
-    // Delegated from `document` because the ClientRouter replaces the body on an
-    // in-site navigation while a module script only ever runs once: listeners bound
-    // to the panel itself would be gone after the first chapter change.
     const TAB_ID = 'tocTab';
     const PANEL_ID = 'tocPanel';
     const OPEN_CLASS = 'is-open';
@@ -39,11 +38,7 @@ const chapters = orderedChapters(await getCollection('chapters'));
 
     function setOpen(open: boolean) {
         panel()?.classList.toggle(OPEN_CLASS, open);
-        // The tab carries the same state, and for a reason beyond the attribute: open,
-        // it is what travels to the foot of the viewport, and closed it is what returns
-        // to the top. One class, so the two cannot disagree about which way is which.
         tab()?.classList.toggle(OPEN_CLASS, open);
-        // The tab is the control that opens it, so the tab carries the state.
         tab()?.setAttribute('aria-expanded', String(open));
     }
 
@@ -58,15 +53,11 @@ const chapters = orderedChapters(await getCollection('chapters'));
 
         if (!isOpen()) return;
 
-        // A chapter link closes the panel and is left alone to navigate.
         if (target.closest(`#${PANEL_ID} a`)) {
             setOpen(false);
             return;
         }
 
-        // Everything else in the panel is the scrim. The panel covers the whole
-        // view, so there is no "outside" left to click and the dark area is what a
-        // reader dismisses with.
         if (target.closest(`#${PANEL_ID}`)) setOpen(false);
     });
 
@@ -74,14 +65,11 @@ const chapters = orderedChapters(await getCollection('chapters'));
         if (event.key === 'Escape' && isOpen()) setOpen(false);
     });
 
-    // A new page arrives with the panel shut, because the router replaces the body.
-    // Clearing the class on load keeps the tab's aria-expanded from outliving the
-    // panel it describes.
     document.addEventListener('astro:page-load', () => setOpen(false));
 </script>
 
 <style lang="scss">
-    .toc-tab {
+    .toc-tab-wrap {
         position: fixed;
         // Centered over the whole view, not just the reading pane, so the tab sits
         // in the same place on every page.
@@ -91,20 +79,24 @@ const chapters = orderedChapters(await getCollection('chapters'));
         // Above the panel: the control that pulls it down is also the control that
         // sends it back up.
         z-index: 1060;
+        // Padding gives the drop-shadow blur room so it isn't clipped at the edges.
+        padding: 0 1rem 1rem;
+        pointer-events: none;
+        filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.4));
+    }
+
+    .toc-tab {
+        color: var(--text-color-light);
+        font-family: 'Chunk Five', 'Georgia', serif;
+        font-size: 1.2rem;
+        pointer-events: auto;
+        display: block;
         height: var(--toc-bar);
         padding: 0 1.5rem;
         border: 0;
-        // Square, because the design system's base `button` rule carries a 12px radius:
-        // it rounds the background *inside* the clip-path, which blunts the wide edge of
-        // the trapezoid rather than rounding anything anybody asked to be rounded.
         border-radius: 0;
-        // A trapezoid hanging from the top of the screen: the long edge is the one at
-        // the bottom, and the top edge is pulled in by 12px each side, so the shape
-        // flares away from the screen edge rather than tapering toward it. `clip-path`
-        // because the shape is the whole point here — a radius could only round the
-        // corners of a rectangle, and a pseudo-element triangle would need a second box
-        // to colour.
-        clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 12px 100%);clip-path: shape(
+        clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 12px 100%);
+        clip-path: shape(
             from 0 0,
             line to 100% 0,
             line to calc(100% - 10px) calc(100% - 4px),
@@ -112,16 +104,9 @@ const chapters = orderedChapters(await getCollection('chapters'));
             line to 16px 100%,
             arc to 10px calc(100% - 4px) of 6px cw,
             close
-          );
-        // border-radius: 0.5rem;
-        background: #000;    // the clip-path cuts this into the shape
-        // Waiting until the move is over before hiding is what lets the tab leave the
-        // screen rather than blink out of it; on the way back the base rule hides
-        // nothing, so it reappears at the foot and slides up.
+        );
+        background: #000;
         transition: transform 0.35s ease, visibility 0s;
-        color: var(--text-color-light);
-        font-family: 'Georgia', serif;
-        font-size: 1.2rem;
         white-space: nowrap;
         cursor: pointer;
         -webkit-tap-highlight-color: transparent;
@@ -135,16 +120,9 @@ const chapters = orderedChapters(await getCollection('chapters'));
             outline-offset: -4px;
         }
 
-        // Open, the tab has ridden down the screen with the panel that appeared and is
-        // waiting just past the foot of the viewport — the overlay is what is left
-        // behind. Nothing floats over the contents, and nothing of the tab is left to
-        // click, which is why any click on the overlay is what closes it.
-        //
-        // `100vh` and then `100dvh`: on a phone `vh` includes the address bar, so the
-        // vh line would leave the tab's nose showing at the bottom of the screen.
         &.is-open {
-            transform: translate(-50%, 100vh);
-            transform: translate(-50%, 100dvh);
+            transform: translateY(100vh);
+            transform: translateY(100dvh);
             visibility: hidden;
             transition: transform 0.35s ease, visibility 0s linear 0.35s;
         }
@@ -153,21 +131,13 @@ const chapters = orderedChapters(await getCollection('chapters'));
     .toc-panel {
         position: fixed;
         inset: 0;
-        // Under the tab and over the reading pane. The fixed page controls keep
-        // their own higher layer.
         z-index: 1040;
         background: var(--scrim);
         color: var(--text-color-light);
-        // Chapters are reachable by scrolling rather than by shrinking the entries,
-        // so the list survives a long book on a short screen.
         overflow-y: auto;
         overscroll-behavior: contain;
-        // Shut: off-screen, and `visibility` takes it out of the tab order and the
-        // accessibility tree without `hidden`, which a pull-down cannot animate.
         visibility: hidden;
         transform: translateY(-100%);
-        // Visibility flips only once the panel has finished sliding out; opening is
-        // immediate, so the first frame of the slide is visible.
         transition: transform 0.35s ease, visibility 0s linear 0.35s;
 
         &.is-open {
@@ -178,8 +148,6 @@ const chapters = orderedChapters(await getCollection('chapters'));
     }
 
     .toc-panel__inner {
-        // Clear of the tab, and a gutter below so the last chapter is not flush with
-        // the bottom of the screen.
         padding: calc(var(--toc-bar) + 3rem) 1.25rem 4rem;
         width: min(100%, 60rem);
         margin-inline: auto;

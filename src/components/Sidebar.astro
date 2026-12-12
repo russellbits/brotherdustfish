@@ -3,7 +3,7 @@ import { TABLET_QUERY } from '../lib/breakpoints';
 import ReleaseNotificationDialog from './ReleaseNotificationDialog.astro';
 ---
 
-<div class="sidebar" transition:persist id="sidebar">
+<div class="sidebar hidden" transition:persist id="sidebar">
     <div class="sidebar-content">
         <!-- A button, not <a href="#">: the ClientRouter intercepts any click on
              `a, area` and treats a same-page href as a real navigation, which
