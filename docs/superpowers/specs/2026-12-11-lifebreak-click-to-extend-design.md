@@ -82,9 +82,9 @@ but it animates grids the reader was not pointing at, which the request rules ou
 The shared ticker keeps a single cadence, so a click that lands while another grid is
 mid-run advances the clicked grid immediately and its first fade is cut short by
 however far into the current interval the click fell. The alternative — holding the
-click until the next tick — trades that for up to a second of dead-feeling delay. For
-a toy, the immediate response is worth a first step that is fractionally quicker than
-the rest.
+click until the next tick — trades that for up to one FADE_MS of dead-feeling delay
+(500ms as the ornament ships, so half a second). For a toy, the immediate response is
+worth a first step that is fractionally quicker than the rest.
 
 ## Testing
 The click and scheduling policy is three lines inside an Astro `<script>`, which the

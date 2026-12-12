@@ -30,7 +30,7 @@ export const ROUNDS = 15;
  * One fade, in milliseconds. A cell fades in or out — never both — so a round costs
  * exactly this and the whole run lasts ROUNDS * FADE_MS.
  */
-export const FADE_MS = 1000;
+export const FADE_MS = 500;
 
 /** How much of the grid starts alive. */
 export const SEED_DENSITY = 0.32;

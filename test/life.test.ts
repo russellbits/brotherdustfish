@@ -119,11 +119,11 @@ test('the box leaves room for the gaps between the cells', () => {
 
 // One fade per round — a cell fades in or out, never both — so the run is
 // ROUNDS * FADE_MS. This is the assertion that keeps the total honest if either
-// number is touched: 15 rounds of a 1s fade is 15 seconds, not 20.
+// number is touched: 15 rounds of a 500ms fade is 7.5 seconds, not 15.
 test('the run lasts one fade per round, and then stops', () => {
   assert.equal(ROUNDS, 15);
-  assert.equal(FADE_MS, 1000);
-  assert.equal(totalMs(), 15_000);
+  assert.equal(FADE_MS, 500);
+  assert.equal(totalMs(), 7_500);
 });
 
 test('the two cell colours are the ones the reader chose', () => {

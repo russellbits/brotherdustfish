@@ -279,7 +279,7 @@ Expected: `the life ornament's cursor tracks whether a run is in flight` PASSES,
 Run: `npm run dev`, then drive `http://localhost:21815/` (use the `agent-browser` skill if it is available). Confirm each of these, which the suite cannot reach because they live in a DOM script:
 
 1. **Opening run is inert.** On load the grids run their 15 rounds. Hovering a running grid shows the `wait` cursor, and clicking it changes nothing — no extra run afterwards.
-2. **A resting grid invites a click.** After ~15s every grid rests and hovering shows the `pointer`.
+2. **A resting grid invites a click.** After one run — `ROUNDS * FADE_MS`, ~7.5s at the 500ms fade the ornament ships — every grid rests and hovering shows the `pointer`.
 3. **A click buys 15 more, from where it stopped.** Click a resting grid: the pattern continues from its current generation for 15 further rounds (not a fresh random seed), the cursor goes back to `wait` immediately, and the `pointer` returns when it finishes.
 4. **Grids are independent.** While grid A runs, click resting grid B. B starts and finishes 15 rounds of its own; A's cadence is unbroken — it does not jump or double-step. B's first fade is expected to be shorter than the rest: the click advances B immediately rather than holding it for the next shared tick, which is the trade-off the spec accepts.
 5. **A double-click buys one run.** Double-click a resting grid. It runs 15 rounds, not 30.

@@ -167,8 +167,9 @@
         });
 
         // The first round starts now, so the run is exactly ROUNDS fades: the seed is
-        // what the first fade moves away from. Ticks at 0, 1s, … ROUNDS-1 s put the
-        // last fade's end at ROUNDS * FADE_MS.
+        // what the first fade moves away from. Ticks one FADE_MS apart from 0 put the
+        // last fade's end at ROUNDS * FADE_MS. Spelled that way rather than as a
+        // number of seconds, which is how this line went stale when FADE_MS moved.
         tick();
         startTicking();
     }
