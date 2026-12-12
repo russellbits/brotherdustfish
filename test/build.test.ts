@@ -329,18 +329,18 @@ const stylesheet = () => {
 test('every expansion class is present in the stylesheet', { skip }, () => {
   const css = stylesheet();
 
-  // The htmx-era classes are not in this list: `.hx-link` and `.htmx-indicator` are
-  // produced by nothing any more — no plugin, no client script, and htmx itself was
-  // removed — so asserting they are in the stylesheet only pinned CSS that nothing
-  // reads. `.htmx-indicator` still has rules in `src/styles/_drops.scss`; the class
-  // is the dead part, not the rule.
+  // Every class here is one something actually applies — the dropnotes plugin at
+  // build time, or `src/scripts/drops-client.ts` at runtime. The htmx-era pair,
+  // `.hx-link` and `.htmx-indicator`, are in neither: no plugin, no client script,
+  // and htmx itself was removed, so asserting they were in the stylesheet pinned
+  // CSS that nothing read — and would have gone on pinning it forever, since the
+  // rules sat in `_drops.scss` waiting for a class no code creates.
   for (const selector of [
     '.expansion-inline',
     '.expansion-sentence',
     '.expansion-paragraph',
     '.expansion-missing',
     '.expansion-fade',
-    '.htmx-indicator',
     '.word',
     '.collapsing',
     '[data-tooltip]',

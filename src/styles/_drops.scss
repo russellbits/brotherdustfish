@@ -262,30 +262,12 @@ $drops-font: Georgia, 'Times New Roman', serif;
     color: var(--expansion-text-muted);
 }
 
-// ── the indicator, and the two reveals ───────────────────────────────────────
+// ── the two reveals ──────────────────────────────────────────────────────────
 
-.htmx-indicator {
-    display: none;
-    font-size: 0.75em;
-    color: var(--expansion-accent);
-    margin-left: 0.3em;
-    vertical-align: middle;
-    animation: pulse 1s infinite;
-}
-
-.htmx-request .htmx-indicator {
-    display: inline;
-}
-
-@keyframes pulse {
-    0%,
-    100% {
-        opacity: 1;
-    }
-    50% {
-        opacity: 0.3;
-    }
-}
+// `.htmx-indicator` and `.htmx-request .htmx-indicator` stood here, along with the
+// `pulse` keyframes only they used. Nothing has emitted either class since htmx was
+// removed and the dropnotes became a client-side toggle, so the rules could only
+// ever have styled an element no code creates.
 
 .word {
     display: inline;
@@ -347,8 +329,7 @@ $drops-font: Georgia, 'Times New Roman', serif;
 
 @media (prefers-reduced-motion: reduce) {
     .expansion-fade,
-    .word,
-    .htmx-indicator {
+    .word {
         animation: none;
     }
 
