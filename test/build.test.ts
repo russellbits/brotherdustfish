@@ -68,10 +68,25 @@ test("the home page carries chapter 1's dropnote links and in-page templates", {
 
   // In-page templates
   assert.ok(page.includes('id="tmpl-dropnote-skybow"'));
-  assert.ok(page.includes('The Skybow is the ring around the planet of the Archelux'));
   assert.ok(page.includes('id="tmpl-dropnote-skybow-horizon"'));
   assert.ok(page.includes('data-drop-reveal="fade"'));
   assert.ok(page.includes('class="expansion-collapse"'));
+
+  // The skybow dropnote's body, checked as a body rather than as a sentence. It was
+  // pinned to a line of the author's prose — "The Skybow is the ring around the
+  // planet of the Archelux" — so every revision of the dropnote turned this red for
+  // a reason that had nothing to do with the mechanism it is here to guard. What has
+  // to hold is that the template carries a paragraph at all: an empty one, or a
+  // plugin that emitted the ids and dropped the body, still satisfies every
+  // assertion above.
+  //
+  // Sliced between the two ids so the prose is the skybow dropnote's own; the closing
+  // quote is what keeps `tmpl-dropnote-skybow` from matching the `-horizon` id.
+  const skybow = page.slice(
+    page.indexOf('id="tmpl-dropnote-skybow"'),
+    page.indexOf('id="tmpl-dropnote-skybow-horizon"'),
+  );
+  assert.match(skybow, /<p>[\s\S]{120,}<\/p>/, 'the skybow template carries no body');
 
   // No footnote section or superscripts
   assert.ok(!page.includes('data-footnotes'));
@@ -314,8 +329,12 @@ const stylesheet = () => {
 test('every expansion class is present in the stylesheet', { skip }, () => {
   const css = stylesheet();
 
+  // The htmx-era classes are not in this list: `.hx-link` and `.htmx-indicator` are
+  // produced by nothing any more — no plugin, no client script, and htmx itself was
+  // removed — so asserting they are in the stylesheet only pinned CSS that nothing
+  // reads. `.htmx-indicator` still has rules in `src/styles/_drops.scss`; the class
+  // is the dead part, not the rule.
   for (const selector of [
-    '.hx-link',
     '.expansion-inline',
     '.expansion-sentence',
     '.expansion-paragraph',
@@ -336,7 +355,7 @@ test('every expansion class is present in the stylesheet', { skip }, () => {
 test('the expansion rules are global, not scoped to a component', { skip }, () => {
   const scoped = [
     ...stylesheet().matchAll(
-      /\.(expansion-[a-z]+|hx-link|htmx-indicator|word|collapsing)\[data-astro-cid-/g,
+      /\.(expansion-[a-z]+|word|collapsing)\[data-astro-cid-/g,
     ),
   ].map((match) => match[1]);
 
@@ -423,9 +442,15 @@ test('the contents tab is a trapezoid that travels off the foot of the screen', 
   // of the trapezoid unless this rule says otherwise.
   assert.match(css, /\.toc-tab[^{]*\{[^}]*border-radius:0/);
 
+  // The travel is a bare `translateY`, because the horizontal half of the centring
+  // lives on `.toc-tab-wrap`, which the tab sits inside. Both halves are asserted:
+  // the wrapper is what keeps the tab centred over the screen, and the tab is what
+  // travels — drop either and the tab slides off sideways, or never moves.
+  //
   // `100dvh` only, not the `100vh` fallback the source carries: the minifier drops it
   // for the configured browser targets, the same way it rewrites a colour it can.
-  assert.match(css, /\.toc-tab[^{]*\.is-open[^{]*\{[^}]*transform:translate\(-50%,100dvh\)/);
+  assert.match(css, /\.toc-tab-wrap[^{]*\{[^}]*transform:translate\(-50%\)/);
+  assert.match(css, /\.toc-tab[^{]*\.is-open[^{]*\{[^}]*transform:translateY\(100dvh\)/);
 });
 
 // The ornament's cells are built by the script, so they carry no scope attribute: a
