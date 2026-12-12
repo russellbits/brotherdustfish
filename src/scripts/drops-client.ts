@@ -5,45 +5,18 @@
 // clones the template and inserts it immediately before the link's enclosing paragraph.
 //
 // Zero network requests, zero HTMX.
+//
+// Everything here touches the DOM, so none of it is unit-tested: node:test has no DOM
+// and the project takes no new dependencies, which leaves the browser as the place
+// this module is verified. It used to hold two pure helpers, `shouldFade` and
+// `insertedNear`, and they were the only unit-testable thing in it — both left over
+// from the HTMX era and called by nothing, so both went.
 
 const WORD_DELAY_MS = 60;
 
 /** Slightly longer than the collapse animation, so the fallback only ever fires if
  * no animation did — see the note in collapseExpansion. */
 const COLLAPSE_FALLBACK_MS = 400;
-
-/** The least an element must offer for this module's decisions. Structural, so it is testable without a DOM. */
-export interface RevealElement {
-    id: string;
-    getAttribute(name: string): string | null;
-    classList?: { add(token: string): void };
-}
-
-/**
- * Whether a dropnote asked to fade rather than be revealed word by word.
- * Travels here as `data-drop-reveal="fade"` on the template/wrapper.
- */
-export function shouldFade(element: { getAttribute(name: string): string | null }): boolean {
-    return element.getAttribute('data-drop-reveal') === 'fade';
-}
-
-/**
- * Finds an expansion sibling beside a target.
- */
-export function insertedNear(target: {
-    nextElementSibling: unknown;
-    previousElementSibling: unknown;
-}): RevealElement | null {
-    for (const side of [target.nextElementSibling, target.previousElementSibling]) {
-        const candidate = side as RevealElement | null | undefined;
-
-        if (candidate && typeof candidate.id === 'string' && candidate.id.endsWith('-exp')) {
-            return candidate;
-        }
-    }
-
-    return null;
-}
 
 function wrapTextNodes(node: Node, counter: { index: number }): void {
     if (node.nodeType === Node.TEXT_NODE) {
@@ -115,18 +88,14 @@ export function handleToggle(event: Event, expansionId: string): void {
     const link = event.currentTarget;
     if (!(link instanceof Element)) return;
 
+    // A fragment already collapsing means the reader has asked about this dropnote
+    // twice inside one collapse animation, and the second ask is to open it again.
+    // It is taken away below and a fresh one built, rather than collapsed a second
+    // time, which would swallow the click and leave the dropnote closed.
     const existing = document.getElementById(expansionId);
-    if (existing) {
-        // A fragment already collapsing means the reader has asked about this dropnote
-        // twice inside one collapse animation, and the second ask is to open it again.
-        // Finish the removal here and fall through to build a fresh one; starting a
-        // second collapse would swallow the click and leave the dropnote closed.
-        if (!existing.classList.contains('collapsing')) {
-            collapseExpansion(existing, link);
-            return;
-        }
-
-        existing.remove();
+    if (existing && !existing.classList.contains('collapsing')) {
+        collapseExpansion(existing, link);
+        return;
     }
 
     const dropnoteId = link.getAttribute('data-dropnote-id') || expansionId.replace(/-exp$/, '');
@@ -156,6 +125,11 @@ export function handleToggle(event: Event, expansionId: string): void {
             expansion.appendChild(child.cloneNode(true));
         }
     }
+
+    // After the guards, not before them: a page that cannot be opened this way leaves
+    // the collapsing fragment alone rather than taking it away and leaving the link
+    // declaring itself open over nothing.
+    existing?.remove();
 
     paragraph.parentNode.insertBefore(expansion, paragraph);
 
