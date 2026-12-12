@@ -448,6 +448,22 @@ test('the life ornament is styled globally, from the library’s own numbers', {
   assert.ok(!/c3b29d|6f665a/i.test(css), 'the stylesheet hardcodes a cell colour');
 });
 
+// The cursor is the ornament's only affordance, and the script is what decides
+// whether a grid gets one: a reduced-motion grid is never marked playable, so the
+// rules must hang off that class rather than off `.life-break` itself — a bare
+// `.life-break { cursor: pointer }` would promise a click to a grid that can
+// never fade a round.
+test('the life ornament’s cursor tracks whether a run is in flight', { skip }, () => {
+  const css = stylesheet();
+
+  assert.match(css, /\.life-break\.is-playable[^{]*\{[^}]*cursor:pointer/);
+  assert.match(css, /\.life-break\.is-playable\.is-running[^{]*\{[^}]*cursor:wait/);
+  assert.ok(
+    !/\.life-break\.is-playable\[data-astro-cid-/.test(css),
+    'the cursor rules are scoped and can never match the injected cells',
+  );
+});
+
 // The design system has a `:where([class*="theme-"])` rule that sets the page's own
 // background and foreground on *every* element whose class contains "theme-" — the
 // switch's two glyphs included. Unanswered, each glyph paints itself a square of page
